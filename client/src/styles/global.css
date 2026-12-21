@@ -674,8 +674,7 @@ h4 {
 
 /* long tables / lists: soft fade at scroll edges and smooth inertia */
 .aw-table-wrap {
-  scroll-behavior: smooth;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto; /* never trap the mouse wheel: scrolling over a table scrolls the page */
 }
 
 @keyframes awRise {
