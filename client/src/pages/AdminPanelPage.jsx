@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { monthKey, normalizeName } from "@shared/associationEngine";
 import { pageVariants } from "../animations/variants";
+import AutoSyncCard from "../components/admin/AutoSyncCard";
 import SpaceAccessCard from "../components/admin/SpaceAccessCard";
 import VmdrGroupsCard from "../components/admin/VmdrGroupsCard";
 import { getAssigneeOptions } from "../utils/assigneeOptions";
@@ -40,6 +41,8 @@ export default function AdminPanelPage() {
   const [elevateOpen, setElevateOpen] = useState(false);
 
   const [savingAccess, setSavingAccess] = useState(false);
+  const [autoSync, setAutoSync] = useState(null);
+  const [savingAutoSync, setSavingAutoSync] = useState(false);
   const [savingGroups, setSavingGroups] = useState(false);
   const [supportTeam, setSupportTeam] = useState("vmdr");
   const [supportMonths, setSupportMonths] = useState({ native: [], vmdr: [] });
@@ -97,6 +100,28 @@ export default function AdminPanelPage() {
     setOverview((prev) => (prev ? { ...prev, config: res.config } : prev));
     setEditableConfig((prev) => ({ ...(prev || {}), ...Object.fromEntries(Object.keys(patch).map((k) => [k, res.config[k]])) }));
     return res.config;
+  };
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    api.getAutoSync().then((res) => setAutoSync(res.autoSync)).catch(() => {});
+  }, [isAdmin]);
+
+  const handleSaveAutoSync = async (settings) => {
+    setSavingAutoSync(true);
+    try {
+      const res = await api.saveAutoSync(settings);
+      setAutoSync(res.autoSync);
+      pushToast({
+        type: "success",
+        title: settings.enabled ? "Auto Sync Enabled" : "Auto Sync Stopped",
+        message: settings.enabled ? "The reports will sync on the saved schedule." : "Scheduled syncing is off and the saved login was deleted.",
+      });
+    } catch (err) {
+      pushToast({ type: "error", title: "Auto Sync Not Saved", message: err.message });
+    } finally {
+      setSavingAutoSync(false);
+    }
   };
 
   const handleSaveAccess = async (teamAccess) => {
@@ -378,6 +403,8 @@ export default function AdminPanelPage() {
           onUploadSuccess={loadAdminOverview}
         />
       </div>
+
+      <AutoSyncCard autoSync={autoSync} saving={savingAutoSync} onSave={handleSaveAutoSync} />
 
       {/* Space access buckets */}
       <SpaceAccessCard

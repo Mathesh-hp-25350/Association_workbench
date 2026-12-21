@@ -86,6 +86,13 @@ export const api = {
       body: JSON.stringify({ config }),
     }),
 
+  getAutoSync: () => request("/api/admin/auto-sync"),
+  saveAutoSync: (settings) =>
+    request("/api/admin/auto-sync", {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    }),
+
   syncDataset: (team, dryRun = false) =>
     request(`/api/datasets/sync/${encodeURIComponent(team)}`, {
       method: "POST",

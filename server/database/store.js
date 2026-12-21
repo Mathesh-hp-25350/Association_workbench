@@ -33,8 +33,25 @@ export function normalizeTeamAccess(input) {
   return { vmdr: clean(input?.vmdr), native: clean(input?.native) };
 }
 
+export const DEFAULT_AUTO_SYNC = {
+  enabled: false,
+  mode: "interval", // interval | times
+  intervalMinutes: 60,
+  times: ["09:00"],
+  teams: ["vmdr", "native"],
+  tokenEnc: "",
+  configuredBy: "",
+  nextRunAt: null,
+  lastRuns: {},
+};
+
+function normalizeAutoSync(input) {
+  return { ...DEFAULT_AUTO_SYNC, ...(input && typeof input === "object" ? input : {}) };
+}
+
 function emptyDb() {
   return {
+    autoSync: { ...DEFAULT_AUTO_SYNC },
     runtimeConfig: buildNormalizedConfig(DEFAULT_SHARED_CONFIG),
     teamAccess: { vmdr: [], native: [] },
     uploadHistory: [],
@@ -203,6 +220,7 @@ export async function initStore() {
   settings.rows.forEach(({ key, value }) => {
     if (key === "runtime_config") db.runtimeConfig = buildNormalizedConfig(value);
     if (key === "team_access") db.teamAccess = normalizeTeamAccess(value);
+    if (key === "auto_sync") db.autoSync = normalizeAutoSync(value);
   });
   if (!settings.rows.some((r) => r.key === "runtime_config")) await saveSetting("runtime_config", db.runtimeConfig);
   if (!settings.rows.some((r) => r.key === "team_access")) await saveSetting("team_access", db.teamAccess);
@@ -276,6 +294,13 @@ export async function updateRuntimeConfig(nextConfig) {
   const normalized = buildNormalizedConfig(nextConfig);
   await saveSetting("runtime_config", normalized);
   readDb().runtimeConfig = normalized;
+  return normalized;
+}
+
+export async function updateAutoSync(next) {
+  const normalized = normalizeAutoSync(next);
+  await saveSetting("auto_sync", normalized);
+  readDb().autoSync = normalized;
   return normalized;
 }
 

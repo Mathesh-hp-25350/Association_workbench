@@ -2,7 +2,9 @@ import path from "node:path";
 import express from "express";
 import multer from "multer";
 import { env } from "../config/env.js";
-import { fetchReportRecords, getCreatorAccessToken, recordsToCsv } from "../creator/creatorSync.js";
+import { getCreatorAccessToken } from "../creator/creatorSync.js";
+import { computeNextRun, publicAutoSync, syncTeamFromCreator, validateAutoSyncInput } from "../creator/syncService.js";
+import { sealToken } from "../creator/tokenVault.js";
 import {
   getAnalyticsReport,
   getDashboardOverview,
@@ -15,6 +17,7 @@ import {
   appendAuditLog,
   clearHistoryStore,
   readDb,
+  updateAutoSync,
   updateRuntimeConfig,
   updateTeamAccess,
 } from "../database/store.js";
@@ -164,61 +167,73 @@ router.post("/datasets/upload/:team", requireAdmin, (req, res, next) => {
 });
 
 // Pull the current report straight from Zoho Creator (RMT) instead of uploading an exported CSV.
-const syncing = new Set();
-
 router.post("/datasets/sync/:team", requireAdmin, async (req, res, next) => {
-  const team = String(req.params.team || "").toLowerCase();
-  if (!ALLOWED_TEAMS[team]) {
-    return res.status(400).json({ error: "Invalid dataset target. Expected 'native' or 'vmdr'." });
-  }
-  if (syncing.has(team)) {
-    return res.status(409).json({ error: `A ${team.toUpperCase()} sync is already running.` });
-  }
-  syncing.add(team);
   try {
+    const team = String(req.params.team || "").toLowerCase();
     const actor = req.session.user?.email || req.session.user?.name || "admin";
     const token = await getCreatorAccessToken(req);
-    const { report, records } = await fetchReportRecords(token, team);
-    const { csv, headers } = recordsToCsv(records);
-    const dryRun = Boolean(req.body?.dryRun);
-
-    if (dryRun) {
-      return res.json({
-        ok: true,
-        dryRun: true,
-        team,
-        report,
-        recordCount: records.length,
-        headers,
-        sampleRecord: records[0] || null,
-      });
-    }
-    if (!records.length) {
-      return res.status(422).json({ error: `Creator report ${report} returned no records; the existing ${team}.csv was kept.` });
-    }
-
-    const result = await validateAndSaveDatasetUpload({
-      team,
-      fileBuffer: Buffer.from(csv, "utf8"),
-      originalName: `${team}-creator-sync.csv`,
-      uploadedBy: `${actor} (Creator sync)`,
-    });
-    await recordUploadSnapshot(team, result.uploadRecord.id);
+    const result = await syncTeamFromCreator({ team, token, actor, dryRun: Boolean(req.body?.dryRun) });
+    if (result.dryRun) return res.json(result);
     const datasetStatus = await getDatasetStatusSummary();
-    return res.json({ ...result, report, recordCount: records.length, headers, datasets: datasetStatus });
+    return res.json({ ...result, datasets: datasetStatus });
   } catch (err) {
     if (err.validation) {
       return res.status(err.statusCode || 400).json({
-        error: `${err.message} (Creator columns received: ${(err.validation.details?.headers || []).slice(0, 60).join(", ") || "none"})`,
+        error: `${err.message} (Creator columns received: ${(err.validation.details?.headers || []).slice(0, 80).join(", ") || "none"})`,
         validation: err.validation,
       });
     }
-    if (err.code?.startsWith?.("CREATOR_")) {
+    if (err.userFacing || err.code?.startsWith?.("CREATOR_")) {
       return res.status(err.statusCode || 502).json({ error: err.message, code: err.code });
     }
     return next(err);
-  } finally {
-    syncing.delete(team);
+  }
+});
+
+// Automatic sync schedule (admin only). Enabling stores the admin's Zoho refresh token, encrypted, in the database.
+router.get("/admin/auto-sync", requireAdmin, (_req, res) => {
+  res.json({ autoSync: publicAutoSync() });
+});
+
+router.put("/admin/auto-sync", requireAdmin, async (req, res, next) => {
+  try {
+    const actor = req.session.user?.email || req.session.user?.name || "admin";
+    const current = readDb().autoSync;
+    const enabled = Boolean(req.body?.enabled);
+
+    if (!enabled) {
+      const off = await updateAutoSync({ ...current, enabled: false, tokenEnc: "", nextRunAt: null });
+      await appendAuditLog({ actor, action: "AUTO_SYNC_DISABLED", target: "auto_sync", status: "success" });
+      return res.json({ ok: true, autoSync: publicAutoSync(), disabled: Boolean(off) });
+    }
+
+    const settings = validateAutoSyncInput(req.body);
+    const refreshToken = req.session.zohoTokens?.refreshToken;
+    if (!refreshToken && !current.tokenEnc) {
+      return res.status(400).json({
+        error: "Your session has no Zoho refresh token. Sign out and sign in again, then save Auto sync.",
+      });
+    }
+    const next = {
+      ...current,
+      ...settings,
+      enabled: true,
+      tokenEnc: refreshToken ? sealToken(refreshToken) : current.tokenEnc,
+      configuredBy: refreshToken ? actor : current.configuredBy,
+    };
+    next.nextRunAt = computeNextRun(next);
+    await updateAutoSync(next);
+    await appendAuditLog({
+      actor,
+      action: "AUTO_SYNC_ENABLED",
+      target: "auto_sync",
+      status: "success",
+      details: { mode: next.mode, intervalMinutes: next.intervalMinutes, times: next.times, teams: next.teams },
+    });
+    return res.json({ ok: true, autoSync: publicAutoSync() });
+  } catch (err) {
+    if (err.userFacing) return res.status(err.statusCode || 400).json({ error: err.message });
+    return next(err);
   }
 });
 

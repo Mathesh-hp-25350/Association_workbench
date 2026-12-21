@@ -155,3 +155,12 @@ Run **`install-service.bat`** once from a normal (non-admin) window. It prepares
 task that starts PostgreSQL + the app every time you log in to Windows and restarts the server if it crashes. Open `http://localhost:2404`.
 After pulling new code run `install-service.bat -Rebuild` (it restarts the app). `uninstall-service.bat` removes it. Log: `logs\workbench.log`.
 Service commands (double-click or run from the project folder): `install-service.bat` · `restart-service.bat` (`-Rebuild` after a pull, `-WithDb` to restart PostgreSQL too) · `uninstall-service.bat`.
+
+## Automatic Creator sync
+
+Admin Panel → **Automatic Sync** lets an admin run "Sync now" on a schedule: every N minutes/hours/days (minimum **15 minutes**, maximum 7 days) or every day at fixed times (server local time), for VMDR, Native or both. Turn it off to stop it.
+
+- Saving with Auto sync ON stores the admin's Zoho refresh token, encrypted with a key derived from `SESSION_SECRET`. Set a stable `SESSION_SECRET` of at least 32 characters in `.env`; changing it later means re-saving the schedule.
+- The admin must have signed in with a refresh token. If saving says no refresh token is available, sign out, sign in again, then save.
+- The scheduler runs inside the app process, so syncs only happen while the service is running.
+- After `git pull`, run `restart-service.bat -Rebuild`.

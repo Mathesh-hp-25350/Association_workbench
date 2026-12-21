@@ -10,6 +10,7 @@ import {
   sessionMiddleware,
   validateAllowedHost,
 } from "./middleware/auth.js";
+import { startAutoSyncScheduler } from "./creator/syncService.js";
 import { initStore } from "./database/store.js";
 import apiRoutes from "./routes/apiRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -121,6 +122,7 @@ warnings.forEach((w) => console.warn(`[Config Warning] ${w}`));
 try {
   await initStore();
   console.log("[DB] PostgreSQL connected.");
+  startAutoSyncScheduler();
 } catch (err) {
   console.error(`\n[Startup Error] ${err.message}\n`);
   process.exit(1);
