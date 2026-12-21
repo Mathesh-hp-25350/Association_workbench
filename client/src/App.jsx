@@ -2,7 +2,7 @@ import React, { Suspense, lazy } from "react";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
 import ErrorBoundary from "./components/common/ErrorBoundary";
-import ParticleField from "./components/common/ParticleField";
+import ScrollUtilities from "./components/common/ScrollUtilities";
 import { DashboardSkeleton } from "./components/common/SkeletonLoader";
 import AppShell from "./components/layout/AppShell";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -84,6 +84,7 @@ function AuthenticatedApp() {
 
   return (
     <div style={{ position: "relative", zIndex: 2 }}>
+      <ScrollUtilities />
       <AppShell>
         <ErrorBoundary>
           <Suspense fallback={<DashboardSkeleton />}>
@@ -104,7 +105,6 @@ export default function App() {
           <div className="ambient-orb ambient-orb-2" />
           <div className="ambient-grid" />
         </div>
-        <ParticleField />
         <BrowserRouter>
           <ToastProvider>
             <AuthProvider>
