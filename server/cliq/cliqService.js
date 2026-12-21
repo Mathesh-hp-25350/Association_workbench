@@ -64,7 +64,7 @@ export function formatSummaryMessages(summary) {
 
   const nameW = Math.min(34, Math.max(6, ...summary.rows.map((r) => r.person.length)));
   const rankW = String(summary.rows.length).length;
-  const cut = (v) => (v.length > nameW ? `${v.slice(0, nameW - 1)}~` : v);
+  const cut = (raw) => { const v = raw.toUpperCase(); return v.length > nameW ? `${v.slice(0, nameW - 1)}~` : v; };
   const bar = (n) => "#".repeat(Math.max(1, Math.round((n / summary.rows[0].count) * 12)));
   const line = `+${"-".repeat(rankW + 2)}+${"-".repeat(nameW + 2)}+${"-".repeat(8)}+${"-".repeat(14)}+`;
   const row = (a, b, c, d) => `| ${a.padStart(rankW)} | ${b.padEnd(nameW)} | ${c.padStart(6)} | ${d.padEnd(12)} |`;
@@ -117,7 +117,7 @@ export function buildRichPayload(summary, cfg = {}, { simple = false } = {}) {
     if (!simple) slides.push({
       type: "percentage_chart",
       title: "Share of pending tickets (top 8)",
-      data: top.map((r) => ({ label: `${r.person} (${r.count})`, value: String(Math.max(1, Math.round((r.count / (summary.total || 1)) * 100))) })),
+      data: top.map((r) => ({ label: `${r.person.toUpperCase()} (${r.count})`, value: String(Math.max(1, Math.round((r.count / (summary.total || 1)) * 100))) })),
     });
     const shown = rows.slice(0, MAX_TABLE_ROWS);
     slides.push({
@@ -125,7 +125,7 @@ export function buildRichPayload(summary, cfg = {}, { simple = false } = {}) {
       title: "Pending tickets by person",
       data: {
         headers: ["Rank", "Person", "Pending"],
-        rows: shown.map((r, i) => ({ Rank: String(i + 1), Person: r.person, Pending: String(r.count) })),
+        rows: shown.map((r, i) => ({ Rank: String(i + 1), Person: r.person.toUpperCase(), Pending: String(r.count) })),
       },
     });
   }
