@@ -10,6 +10,7 @@ import {
   Download,
   FileText,
   Info,
+  Link2,
   Search,
   Sparkles,
   X,
@@ -23,6 +24,7 @@ import {
 } from "@shared/associationEngine";
 import { modalBackdrop, modalPanel } from "../../animations/variants";
 import StatusBadge from "../common/StatusBadge";
+import { buildAssociateUrl } from "../../utils/associationLink";
 
 export default function DrilldownModal({
   drilldown,
@@ -414,7 +416,21 @@ export default function DrilldownModal({
                               </td>
                             );
                           })}
-                          <td>
+                          <td style={{ whiteSpace: "nowrap" }}>
+                            {ticket.__isPending && (
+                              <a
+                              className="aw-btn aw-btn-primary"
+                              href={buildAssociateUrl(ticket)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              title="Open the pre-filled Associate form in Zoho Creator"
+                              style={{ padding: "4px 10px", fontSize: "0.75rem", textDecoration: "none", marginRight: 6 }}
+                            >
+                              <Link2 size={13} />
+                              Associate
+                            </a>
+                            )}
                             <span className="aw-btn aw-btn-ghost" style={{ padding: "4px 8px", fontSize: "0.75rem" }}>
                               <Info size={13} />
                               Details

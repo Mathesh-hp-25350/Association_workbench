@@ -1,3 +1,4 @@
+import { buildAssociateUrl } from "../utils/associationLink";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -14,6 +15,7 @@ import {
   Info,
   Plus,
   ExternalLink,
+  Link2,
   RefreshCw,
   Search,
   Sparkles,
@@ -1286,7 +1288,21 @@ export default function AssociationWorkbenchPage({ team }) {
                           </td>
                         );
                       })}
-                      <td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {ticket.__isPending && (
+                          <a
+                              className="aw-btn aw-btn-primary"
+                              href={buildAssociateUrl(ticket)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              title="Open the pre-filled Associate form in Zoho Creator"
+                              style={{ padding: "4px 10px", fontSize: "0.75rem", textDecoration: "none", marginRight: 6 }}
+                            >
+                              <Link2 size={13} />
+                              Associate
+                            </a>
+                        )}
                         <span className="aw-btn aw-btn-ghost" style={{ padding: "4px 8px", fontSize: "0.75rem" }}>
                           <Info size={13} />
                           Details

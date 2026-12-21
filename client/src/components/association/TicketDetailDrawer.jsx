@@ -6,6 +6,7 @@ import {
   Calendar,
   CheckCircle2,
   ExternalLink,
+  Link2,
   GitBranch,
   Layers,
   Tag,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { drawerPanel, modalBackdrop } from "../../animations/variants";
 import StatusBadge from "../common/StatusBadge";
+import { buildAssociateUrl } from "../../utils/associationLink";
 
 export default function TicketDetailDrawer({ ticket, team, onClose }) {
   const isAssociated = ticket && !ticket.__isPending;
@@ -261,6 +263,18 @@ export default function TicketDetailDrawer({ ticket, team, onClose }) {
                 background: "var(--bg-surface-soft)",
               }}
             >
+              {ticket.__isPending && (
+                <a
+                  href={buildAssociateUrl(ticket)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="aw-btn aw-btn-primary"
+                  style={{ textDecoration: "none" }}
+                >
+                  <Link2 size={14} />
+                  Associate
+                </a>
+              )}
               {ticket.ticket_url ? (
                 <a
                   href={ticket.ticket_url}
