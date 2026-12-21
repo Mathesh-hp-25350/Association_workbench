@@ -33,25 +33,39 @@ export function normalizeTeamAccess(input) {
   return { vmdr: clean(input?.vmdr), native: clean(input?.native), endpoint: clean(input?.endpoint) };
 }
 
-export const DEFAULT_AUTO_SYNC = {
+export const DEFAULT_TEAM_AUTO_SYNC = {
   enabled: false,
   mode: "interval", // interval | times
   intervalMinutes: 60,
   times: ["09:00"],
-  teams: ["vmdr", "native", "endpoint"],
   tokenEnc: "",
   configuredBy: "",
   nextRunAt: null,
-  lastRuns: {},
+  lastRun: null,
 };
 
+export const DEFAULT_AUTO_SYNC = { teams: {} };
+
+/** Auto sync is stored per module: { teams: { vmdr: {...}, native: {...} } }. Migrates the older single-schedule shape. */
 function normalizeAutoSync(input) {
-  return { ...DEFAULT_AUTO_SYNC, ...(input && typeof input === "object" ? input : {}) };
+  if (!input || typeof input !== "object") return { teams: {} };
+  if (input.teams && !Array.isArray(input.teams) && typeof input.teams === "object") {
+    return { teams: Object.fromEntries(Object.entries(input.teams).map(([t, c]) => [t, { ...DEFAULT_TEAM_AUTO_SYNC, ...c }])) };
+  }
+  if (Array.isArray(input.teams)) {
+    const { teams, lastRuns = {}, ...shared } = input;
+    return {
+      teams: Object.fromEntries(
+        teams.map((t) => [t, { ...DEFAULT_TEAM_AUTO_SYNC, ...shared, lastRun: lastRuns[t] || null }])
+      ),
+    };
+  }
+  return { teams: {} };
 }
 
 function emptyDb() {
   return {
-    autoSync: { ...DEFAULT_AUTO_SYNC },
+    autoSync: { teams: {} },
     runtimeConfig: buildNormalizedConfig(DEFAULT_SHARED_CONFIG),
     teamAccess: { vmdr: [], native: [], endpoint: [] },
     spaceAdmins: { vmdr: [], native: [], endpoint: [] },
@@ -355,5 +369,66 @@ export async function clearHistoryStore(target = "all", actor = "admin") {
     associationRuns: db.associationRuns.length,
     uploadHistory: db.uploadHistory.length,
     auditLogs: db.auditLogs.length,
+  };
+}
+
+
+const TEAM_WORDS = ["vmdr", "native", "endpoint"];
+
+/** Does an audit-log target belong ONLY to the given teams (e.g. "vmdr.csv", "vmdr,native")? */
+function auditBelongsTo(entry, teams) {
+  const text = `${entry.target || ""}`.toLowerCase();
+  const mentioned = TEAM_WORDS.filter((w) => text.includes(w));
+  return mentioned.length > 0 && mentioned.every((w) => teams.includes(w));
+}
+
+const runBelongsTo = (run, teams) => Array.isArray(run.teams) && run.teams.length > 0 && run.teams.every((t) => teams.includes(t));
+const uploadBelongsTo = (upload, teams) => Boolean(upload.team) && teams.includes(upload.team);
+
+/** History visible/clearable by a module admin: only entries that belong entirely to their modules. */
+export function scopedHistory(teams) {
+  const db = readDb();
+  return {
+    associationRuns: db.associationRuns.filter((r) => runBelongsTo(r, teams)),
+    uploadHistory: db.uploadHistory.filter((u) => uploadBelongsTo(u, teams)),
+    auditLogs: db.auditLogs.filter((a) => auditBelongsTo(a, teams)),
+  };
+}
+
+export async function clearHistoryScoped(target, actor, teams) {
+  const db = readDb();
+  const scoped = scopedHistory(teams);
+  const ids = (list) => list.map((x) => x.id).filter(Boolean);
+  if (target === "runs" || target === "all") {
+    const drop = new Set(ids(scoped.associationRuns));
+    if (drop.size) await query("DELETE FROM association_runs WHERE id = ANY($1::uuid[])", [[...drop]]);
+    db.associationRuns = db.associationRuns.filter((r) => !drop.has(r.id));
+  }
+  if (target === "uploads" || target === "all") {
+    const drop = new Set(ids(scoped.uploadHistory));
+    if (drop.size) await query("DELETE FROM upload_history WHERE id = ANY($1::uuid[])", [[...drop]]);
+    db.uploadHistory = db.uploadHistory.filter((u) => !drop.has(u.id));
+  }
+  if (target === "audits" || target === "all") {
+    const drop = new Set(ids(scoped.auditLogs));
+    if (drop.size) await query("DELETE FROM audit_logs WHERE id = ANY($1::uuid[])", [[...drop]]);
+    db.auditLogs = db.auditLogs.filter((a) => !drop.has(a.id));
+  }
+  const entry = {
+    id: crypto.randomUUID(),
+    timestamp: new Date().toISOString(),
+    actor,
+    action: "HISTORY_CLEARED",
+    target: `${teams.join(",")}:${target}`,
+    status: "success",
+    details: {},
+  };
+  await insertAudit(entry);
+  db.auditLogs.unshift(entry);
+  const after = scopedHistory(teams);
+  return {
+    associationRuns: after.associationRuns.length,
+    uploadHistory: after.uploadHistory.length,
+    auditLogs: after.auditLogs.length,
   };
 }

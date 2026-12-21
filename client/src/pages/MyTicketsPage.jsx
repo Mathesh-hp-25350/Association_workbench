@@ -173,7 +173,7 @@ export default function MyTicketsPage() {
                   <th>Classification</th>
                   <th>Created</th>
                   <th>Why</th>
-                  <th style={{ textAlign: "right" }}>Action</th>
+                  <th className="aw-sticky-right" style={{ textAlign: "right" }}>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -197,7 +197,7 @@ export default function MyTicketsPage() {
                           <div style={{ color: "var(--text-muted)" }}>{ageDays(ticket.created_at)}d old</div>
                         </td>
                         <td style={{ fontSize: "0.76rem" }}>{reason}</td>
-                        <td style={{ textAlign: "right", whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+                        <td className="aw-sticky-right" style={{ textAlign: "right", whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
                           {ticket.ticket_url && (
                             <a className="aw-btn aw-btn-ghost" href={ticket.ticket_url} target="_blank" rel="noopener noreferrer" title="Open in Desk">
                               <ExternalLink size={14} />

@@ -15,7 +15,9 @@ import {
 } from "../association/associationService.js";
 import {
   appendAuditLog,
+  clearHistoryScoped,
   clearHistoryStore,
+  scopedHistory,
   readDb,
   updateAutoSync,
   updateRuntimeConfig,
@@ -204,24 +206,30 @@ router.post("/datasets/sync/:team", requireSpaceAdmin("team"), async (req, res, 
   }
 });
 
-// Automatic sync schedule (admin only). Enabling stores the admin's Zoho refresh token, encrypted, in the database.
-router.get("/admin/auto-sync", requireAdmin, (_req, res) => {
-  res.json({ autoSync: publicAutoSync() });
+// Automatic sync schedule, per module. A module admin manages only the modules they administer.
+// Enabling stores the saving admin's Zoho refresh token (encrypted) so syncs run while nobody is signed in.
+router.get("/admin/auto-sync", requireAnyAdmin, (req, res) => {
+  res.json({ autoSync: publicAutoSync(managedSpaces(req)) });
 });
 
-router.put("/admin/auto-sync", requireAdmin, async (req, res, next) => {
+router.put("/admin/auto-sync", requireAnyAdmin, async (req, res, next) => {
   try {
+    const team = String(req.body?.team || "").toLowerCase();
+    if (!ALLOWED_TEAMS[team] || !managedSpaces(req).includes(team)) {
+      return res.status(403).json({ error: `You are not an administrator of the ${team.toUpperCase() || "requested"} module.`, code: "FORBIDDEN_MODULE_ADMIN" });
+    }
     const actor = req.session.user?.email || req.session.user?.name || "admin";
-    const current = readDb().autoSync;
+    const all = readDb().autoSync.teams || {};
+    const current = all[team] || {};
     const enabled = Boolean(req.body?.enabled);
 
     if (!enabled) {
-      const off = await updateAutoSync({ ...current, enabled: false, tokenEnc: "", nextRunAt: null });
-      await appendAuditLog({ actor, action: "AUTO_SYNC_DISABLED", target: "auto_sync", status: "success" });
-      return res.json({ ok: true, autoSync: publicAutoSync(), disabled: Boolean(off) });
+      await updateAutoSync({ teams: { ...all, [team]: { ...current, enabled: false, tokenEnc: "", nextRunAt: null } } });
+      await appendAuditLog({ actor, action: "AUTO_SYNC_DISABLED", target: `${team}.csv`, status: "success" });
+      return res.json({ ok: true, autoSync: publicAutoSync(managedSpaces(req)) });
     }
 
-    const settings = validateAutoSyncInput(req.body);
+    const settings = validateAutoSyncInput(req.body, current);
     const refreshToken = req.session.zohoTokens?.refreshToken;
     if (!refreshToken && !current.tokenEnc) {
       return res.status(400).json({
@@ -236,15 +244,15 @@ router.put("/admin/auto-sync", requireAdmin, async (req, res, next) => {
       configuredBy: refreshToken ? actor : current.configuredBy,
     };
     next.nextRunAt = computeNextRun(next);
-    await updateAutoSync(next);
+    await updateAutoSync({ teams: { ...all, [team]: next } });
     await appendAuditLog({
       actor,
       action: "AUTO_SYNC_ENABLED",
-      target: "auto_sync",
+      target: `${team}.csv`,
       status: "success",
-      details: { mode: next.mode, intervalMinutes: next.intervalMinutes, times: next.times, teams: next.teams },
+      details: { mode: next.mode, intervalMinutes: next.intervalMinutes, times: next.times },
     });
-    return res.json({ ok: true, autoSync: publicAutoSync() });
+    return res.json({ ok: true, autoSync: publicAutoSync(managedSpaces(req)) });
   } catch (err) {
     if (err.userFacing) return res.status(err.statusCode || 400).json({ error: err.message });
     return next(err);
@@ -431,23 +439,29 @@ router.put("/admin/access", requireAnyAdmin, async (req, res, next) => {
   }
 });
 
-// Module admins per space. Only super admins (ADMIN_ZOHO_EMAILS / elevated) can read or change this.
-router.get("/admin/space-admins", requireAdmin, (_req, res) => {
-  res.json({ spaceAdmins: readDb().spaceAdmins });
+// Module admins per space. A super admin edits every module; a module admin can add or remove admins of THEIR modules only.
+router.get("/admin/space-admins", requireAnyAdmin, (req, res) => {
+  res.json({ spaceAdmins: scopeTeamLists(readDb().spaceAdmins, managedSpaces(req)) });
 });
 
-router.put("/admin/space-admins", requireAdmin, async (req, res, next) => {
+router.put("/admin/space-admins", requireAnyAdmin, async (req, res, next) => {
   try {
-    const updated = await updateSpaceAdmins(req.body?.spaceAdmins || req.body || {});
+    const submitted = req.body?.spaceAdmins || req.body || {};
+    const managed = managedSpaces(req);
+    const merged = { ...readDb().spaceAdmins };
+    for (const team of managed) {
+      if (Array.isArray(submitted[team])) merged[team] = submitted[team];
+    }
+    const updated = await updateSpaceAdmins(merged);
     const actor = req.session.user?.email || req.session.user?.name || "admin";
     await appendAuditLog({
       actor,
       action: "SPACE_ADMINS_UPDATED",
-      target: "space_admins",
+      target: managed.join(","),
       status: "success",
-      details: { vmdr: updated.vmdr, native: updated.native },
+      details: Object.fromEntries(managed.map((t) => [t, updated[t]])),
     });
-    res.json({ ok: true, spaceAdmins: updated });
+    res.json({ ok: true, spaceAdmins: scopeTeamLists(updated, managed) });
   } catch (err) {
     next(err);
   }
@@ -462,21 +476,25 @@ router.get("/admin/overview", requireAnyAdmin, async (req, res, next) => {
       Object.entries(await getDatasetStatusSummary()).filter(([team]) => managed.includes(team))
     );
     const mem = process.memoryUsage();
+    // Super admins see everything; a module admin sees only history that belongs entirely to their modules.
+    const scope = superAdmin
+      ? { uploadHistory: db.uploadHistory, associationRuns: db.associationRuns, auditLogs: db.auditLogs }
+      : scopedHistory(managed);
     res.json({
       datasets,
       isSuperAdmin: superAdmin,
       managedSpaces: managed,
-      uploadHistory: superAdmin ? db.uploadHistory : db.uploadHistory.filter((u) => managed.includes(u.team)),
-      associationRuns: db.associationRuns.slice(0, 50),
-      auditLogs: superAdmin ? db.auditLogs.slice(0, 100) : [],
+      uploadHistory: scope.uploadHistory,
+      associationRuns: scope.associationRuns.slice(0, 50),
+      auditLogs: scope.auditLogs.slice(0, 100),
       counts: {
-        uploadHistory: db.uploadHistory.length,
-        associationRuns: db.associationRuns.length,
-        auditLogs: superAdmin ? db.auditLogs.length : 0,
+        uploadHistory: scope.uploadHistory.length,
+        associationRuns: scope.associationRuns.length,
+        auditLogs: scope.auditLogs.length,
       },
       config: db.runtimeConfig,
       teamAccess: scopeTeamLists(db.teamAccess, managed),
-      spaceAdmins: superAdmin ? db.spaceAdmins : undefined,
+      spaceAdmins: scopeTeamLists(db.spaceAdmins, managed),
       accessConfigured: accessConfigured(),
       system: {
         status: "healthy",
@@ -494,14 +512,16 @@ router.get("/admin/overview", requireAnyAdmin, async (req, res, next) => {
   }
 });
 
-router.delete("/admin/history/:target", requireAdmin, async (req, res, next) => {
+router.delete("/admin/history/:target", requireAnyAdmin, async (req, res, next) => {
   try {
     const target = String(req.params.target || "").toLowerCase();
     if (!["runs", "uploads", "audits", "all"].includes(target)) {
       return res.status(400).json({ error: "Invalid clear target. Expected runs, uploads, audits, or all." });
     }
     const actor = req.session.user?.email || req.session.user?.name || "admin";
-    const counts = await clearHistoryStore(target, actor);
+    const counts = isAdminSession(req)
+      ? await clearHistoryStore(target, actor)
+      : await clearHistoryScoped(target, actor, managedSpaces(req));
     res.json({ ok: true, target, counts });
   } catch (err) {
     next(err);

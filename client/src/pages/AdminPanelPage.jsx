@@ -46,7 +46,7 @@ export default function AdminPanelPage() {
 
   const [savingAccess, setSavingAccess] = useState(false);
   const [autoSync, setAutoSync] = useState(null);
-  const [savingAutoSync, setSavingAutoSync] = useState(false);
+  const [savingAutoSync, setSavingAutoSync] = useState(null);
   const [spaceAdmins, setSpaceAdmins] = useState(null);
   const [savingSpaceAdmins, setSavingSpaceAdmins] = useState(false);
   const [savingGroups, setSavingGroups] = useState(false);
@@ -115,10 +115,10 @@ export default function AdminPanelPage() {
   };
 
   useEffect(() => {
-    if (!isSuper) return;
+    if (!isAdmin) return;
     api.getAutoSync().then((res) => setAutoSync(res.autoSync)).catch(() => {});
     api.getSpaceAdmins().then((res) => setSpaceAdmins(res.spaceAdmins)).catch(() => {});
-  }, [isSuper]);
+  }, [isAdmin]);
 
   const handleSaveSpaceAdmins = async (next) => {
     setSavingSpaceAdmins(true);
@@ -133,10 +133,10 @@ export default function AdminPanelPage() {
     }
   };
 
-  const handleSaveAutoSync = async (settings) => {
-    setSavingAutoSync(true);
+  const handleSaveAutoSync = async (team, settings) => {
+    setSavingAutoSync(team);
     try {
-      const res = await api.saveAutoSync(settings);
+      const res = await api.saveAutoSync({ team, ...settings });
       setAutoSync(res.autoSync);
       pushToast({
         type: "success",
@@ -146,7 +146,7 @@ export default function AdminPanelPage() {
     } catch (err) {
       pushToast({ type: "error", title: "Auto Sync Not Saved", message: err.message });
     } finally {
-      setSavingAutoSync(false);
+      setSavingAutoSync(null);
     }
   };
 
@@ -444,19 +444,20 @@ export default function AdminPanelPage() {
         )}
       </div>
 
-      {isSuper && <AutoSyncCard autoSync={autoSync} saving={savingAutoSync} onSave={handleSaveAutoSync} />}
+      <AutoSyncCard autoSync={autoSync} teams={managedSpaces} savingTeam={savingAutoSync} onSave={handleSaveAutoSync} />
 
-      {/* Super admin only: who administers each module */}
-      {isSuper && (
+      {/* Who administers each module (a module admin can only change their own modules) */}
+      {(
         <SpaceAccessCard
           teamAccess={spaceAdmins}
+          visibleSpaces={managedSpaces}
           accessConfigured
           saving={savingSpaceAdmins}
           onSave={handleSaveSpaceAdmins}
           title="Module Admins"
           saveLabel="Save Module Admins"
           adminList
-          description="Choose who administers each module. A module admin can upload/sync data, run snapshots, edit rosters, groups, support split and the user list of THEIR module only. They cannot touch other modules, automatic sync, history/log clearing or this list. Use the Zoho email or user-name. Super admins (ADMIN_ZOHO_EMAILS) always manage everything."
+          description="Choose who administers each module. A module admin manages everything for their own module (data upload and sync, automatic sync, snapshots, rosters, groups, support split, who can access it, history and logs) and can add or remove other admins of that same module, but cannot touch any other module. Use the Zoho email or user-name. Super admins (ADMIN_ZOHO_EMAILS) manage every module."
         />
       )}
 
@@ -596,13 +597,13 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      {/* History & Log Maintenance (super admin only) */}
-      {isSuper && <GlassCard style={{ padding: 20, display: "grid", gap: 14 }}>
+      {/* History & Log Maintenance (scoped to your modules unless you are a super admin) */}
+      {isAdmin && <GlassCard style={{ padding: 20, display: "grid", gap: 14 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div>
             <h3 style={{ margin: 0, fontSize: "1rem" }}>History & Log Maintenance</h3>
             <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-              Clear persisted execution snapshots, CSV upload records, or security audit logs (click twice to confirm)
+              Clear persisted execution snapshots, CSV upload records, or audit logs (click twice to confirm). Module admins clear only the history that belongs to their own modules.
             </div>
           </div>
           {confirmTarget && (
@@ -650,8 +651,8 @@ export default function AdminPanelPage() {
         </div>
       </GlassCard>}
 
-      {/* Administrative Audit Log (super admin only) */}
-      {isSuper && <GlassCard style={{ padding: 20 }}>
+      {/* Administrative Audit Log (scoped to your modules unless you are a super admin) */}
+      {isAdmin && <GlassCard style={{ padding: 20 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, gap: 10 }}>
           <h3 style={{ margin: 0, fontSize: "0.98rem" }}>Security & Administrative Audit Log</h3>
           <span className="aw-badge aw-badge-slate aw-mono">{counts.auditLogs} Entries</span>

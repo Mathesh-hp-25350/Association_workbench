@@ -43,16 +43,14 @@ export async function syncTeamFromCreator({ team, token, actor, dryRun = false }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Automatic sync
+// Automatic sync - one schedule per module (team), each owned by the admin who saved it
 // ---------------------------------------------------------------------------------------------------------------
 
-export function validateAutoSyncInput(input) {
+export function validateAutoSyncInput(input, existing = {}) {
   const mode = input?.mode === "times" ? "times" : "interval";
-  const teams = [...new Set((Array.isArray(input?.teams) ? input.teams : []).filter((t) => ALLOWED_TEAMS[t]))];
   const intervalMinutes = Math.round(Number(input?.intervalMinutes));
   const times = [...new Set((Array.isArray(input?.times) ? input.times : []).map((t) => String(t).trim()))].sort();
 
-  if (!teams.length) throw userError("Pick at least one team to sync.", 400, "AUTO_SYNC_INVALID");
   if (mode === "interval") {
     if (!Number.isFinite(intervalMinutes) || intervalMinutes < MIN_INTERVAL_MINUTES) {
       throw userError(`The interval must be at least ${MIN_INTERVAL_MINUTES} minutes.`, 400, "AUTO_SYNC_INVALID");
@@ -64,9 +62,8 @@ export function validateAutoSyncInput(input) {
   }
   return {
     mode,
-    teams,
-    intervalMinutes: mode === "interval" ? intervalMinutes : readDb().autoSync.intervalMinutes,
-    times: mode === "times" ? times : readDb().autoSync.times,
+    intervalMinutes: mode === "interval" ? intervalMinutes : existing.intervalMinutes || 60,
+    times: mode === "times" ? times : existing.times || ["09:00"],
   };
 }
 
@@ -86,73 +83,80 @@ export function computeNextRun(cfg, from = new Date()) {
   return new Date(Math.min(...candidates)).toISOString();
 }
 
-/** Admin-safe view: never exposes the stored token. */
-export function publicAutoSync() {
-  const { tokenEnc, ...rest } = readDb().autoSync;
-  return { ...rest, hasToken: Boolean(tokenEnc), minIntervalMinutes: MIN_INTERVAL_MINUTES };
+/** Admin-safe view for the given teams: never exposes the stored token. */
+export function publicAutoSync(teams = Object.keys(ALLOWED_TEAMS)) {
+  const all = readDb().autoSync.teams || {};
+  const out = {};
+  teams.forEach((team) => {
+    const { tokenEnc, ...rest } = all[team] || {};
+    out[team] = { enabled: false, mode: "interval", intervalMinutes: 60, times: ["09:00"], ...rest, hasToken: Boolean(tokenEnc) };
+  });
+  return { teams: out, minIntervalMinutes: MIN_INTERVAL_MINUTES };
 }
 
-let running = false;
+const running = new Set();
 
-async function runDueSync() {
-  const cfg = readDb().autoSync;
-  const refreshToken = openToken(cfg.tokenEnc);
-  const startedAt = new Date();
-  const lastRuns = { ...(cfg.lastRuns || {}) };
+async function setTeamAutoSync(team, patch) {
+  const db = readDb();
+  const current = db.autoSync.teams?.[team] || {};
+  await updateAutoSync({ teams: { ...db.autoSync.teams, [team]: { ...current, ...patch } } });
+}
+
+async function runDueSync(team) {
+  const cfg = readDb().autoSync.teams[team];
   const actor = cfg.configuredBy || "auto-sync";
-
+  const refreshToken = openToken(cfg.tokenEnc);
   const refreshed = refreshToken ? await refreshZohoAccessToken(refreshToken) : { ok: false };
+  let lastRun;
   if (!refreshed.ok) {
-    const message = "Zoho no longer accepts the saved login. Sign in as an admin and save Auto sync again.";
-    cfg.teams.forEach((team) => {
-      lastRuns[team] = { at: startedAt.toISOString(), status: "failed", message };
-    });
-    await appendAuditLog({ actor, action: "AUTO_SYNC_FAILED", target: cfg.teams.join(","), status: "failed", details: { message } });
+    const message = "Zoho no longer accepts the saved login. An admin of this module must sign in and save Auto sync again.";
+    lastRun = { at: new Date().toISOString(), status: "failed", message };
+    await appendAuditLog({ actor, action: "AUTO_SYNC_FAILED", target: `${team}.csv`, status: "failed", details: { message } });
   } else {
-    for (const team of cfg.teams) {
-      try {
-        const res = await syncTeamFromCreator({ team, token: refreshed.accessToken, actor: `${actor} (auto)` });
-        lastRuns[team] = {
-          at: new Date().toISOString(),
-          status: "success",
-          message: `Imported ${res.validation?.importedRows ?? 0} of ${res.recordCount} records.`,
-        };
-      } catch (err) {
-        lastRuns[team] = { at: new Date().toISOString(), status: "failed", message: err.message };
-        await appendAuditLog({ actor, action: "AUTO_SYNC_FAILED", target: `${team}.csv`, status: "failed", details: { message: err.message } });
-      }
+    try {
+      const res = await syncTeamFromCreator({ team, token: refreshed.accessToken, actor: `${actor} (auto)` });
+      lastRun = {
+        at: new Date().toISOString(),
+        status: "success",
+        message: `Imported ${res.validation?.importedRows ?? 0} of ${res.recordCount} records.`,
+      };
+    } catch (err) {
+      lastRun = { at: new Date().toISOString(), status: "failed", message: err.message };
+      await appendAuditLog({ actor, action: "AUTO_SYNC_FAILED", target: `${team}.csv`, status: "failed", details: { message: err.message } });
     }
   }
-  const latest = readDb().autoSync; // may have been edited while syncing
-  await updateAutoSync({ ...latest, lastRuns, nextRunAt: latest.enabled ? computeNextRun(latest) : null });
+  const latest = readDb().autoSync.teams[team] || cfg; // may have been edited while syncing
+  await setTeamAutoSync(team, { lastRun, nextRunAt: latest.enabled ? computeNextRun(latest) : null });
 }
 
 async function tick() {
-  if (running) return;
-  const cfg = readDb().autoSync;
-  if (!cfg.enabled || !cfg.tokenEnc || !cfg.nextRunAt) return;
-  if (Date.now() < new Date(cfg.nextRunAt).getTime()) return;
-  running = true;
-  try {
-    await runDueSync();
-  } catch (err) {
-    console.error("[AutoSync] Run failed:", err?.message || err);
+  const teams = readDb().autoSync.teams || {};
+  for (const [team, cfg] of Object.entries(teams)) {
+    if (!ALLOWED_TEAMS[team] || !cfg.enabled || !cfg.tokenEnc || !cfg.nextRunAt) continue;
+    if (Date.now() < new Date(cfg.nextRunAt).getTime() || running.has(team)) continue;
+    running.add(team);
     try {
-      const latest = readDb().autoSync;
-      await updateAutoSync({ ...latest, nextRunAt: latest.enabled ? computeNextRun(latest) : null });
-    } catch {
-      // ignore
+      await runDueSync(team);
+    } catch (err) {
+      console.error(`[AutoSync] ${team} run failed:`, err?.message || err);
+      try {
+        const latest = readDb().autoSync.teams[team] || cfg;
+        await setTeamAutoSync(team, { nextRunAt: latest.enabled ? computeNextRun(latest) : null });
+      } catch {
+        // ignore
+      }
+    } finally {
+      running.delete(team);
     }
-  } finally {
-    running = false;
   }
 }
 
 export function startAutoSyncScheduler() {
-  const cfg = readDb().autoSync;
-  if (cfg.enabled) {
-    console.log(`[AutoSync] Enabled (${cfg.mode === "interval" ? `every ${cfg.intervalMinutes} min` : `daily at ${cfg.times.join(", ")}`}); next run ${cfg.nextRunAt}`);
-  }
+  Object.entries(readDb().autoSync.teams || {}).forEach(([team, cfg]) => {
+    if (cfg.enabled) {
+      console.log(`[AutoSync] ${team}: ${cfg.mode === "interval" ? `every ${cfg.intervalMinutes} min` : `daily at ${(cfg.times || []).join(", ")}`}; next run ${cfg.nextRunAt}`);
+    }
+  });
   const timer = setInterval(tick, TICK_MS);
   timer.unref?.();
 }

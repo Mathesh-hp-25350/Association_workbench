@@ -358,7 +358,7 @@ export default function DrilldownModal({
                           </button>
                         </th>
                       ))}
-                      <th>Inspect</th>
+                      <th className="aw-sticky-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -416,7 +416,7 @@ export default function DrilldownModal({
                               </td>
                             );
                           })}
-                          <td style={{ whiteSpace: "nowrap" }}>
+                          <td className="aw-sticky-right" style={{ whiteSpace: "nowrap" }}>
                             {ticket.__isPending && (
                               <a
                               className="aw-btn aw-btn-primary"

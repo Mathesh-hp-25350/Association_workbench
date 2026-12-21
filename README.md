@@ -183,3 +183,7 @@ A third space (`/space/endpoint`) with **Native-style routing** (debugger → de
 - Set the Creator report link name in `.env`: `CREATOR_REPORT_ENDPOINT=<report link name>` (same app/owner as the others), then restart the service. Without it, Sync now says the report is not configured; CSV upload still works.
 - Rosters (Endpoint Debugger / Developer names) and the support-split calendar are managed in Admin Panel by a super admin or the module's admin.
 - Add people under **Space Access** (who can see it) and **Module Admins** (who manages it). Existing VMDR/Native access lists are unchanged; super admins see the new space immediately, everyone else only once added (when access lists are configured).
+
+## What a module admin can do
+
+A module admin (assigned under **Module Admins**) has full control of **their own modules** and nothing else: data upload and Sync now, **Automatic Sync** (each module has its own schedule), snapshots, rosters, groups, support split, **Space Access** (who can open the module), clearing that module's history/logs, and **adding or removing other admins of the same module**. Super admins (`ADMIN_ZOHO_EMAILS`) manage every module. Old single auto-sync settings are migrated to per-module schedules automatically.
