@@ -131,11 +131,6 @@ export function buildRichPayload(summary, cfg = {}, { simple = false, links = tr
     },
   ];
   if (rows.length) {
-    if (!simple) slides.push({
-      type: "percentage_chart",
-      title: "Share of pending tickets (top 8)",
-      data: top.map((r) => ({ label: `${r.person.toUpperCase()} (${r.count})`, value: String(Math.max(1, Math.round((r.count / (summary.total || 1)) * 100))) })),
-    });
     const shown = rows.slice(0, MAX_TABLE_ROWS);
     slides.push({
       type: "table",
@@ -154,7 +149,7 @@ export function buildRichPayload(summary, cfg = {}, { simple = false, links = tr
     bot: botIdentity(cfg, summary.team, image),
     card: { title: `${label} - Pending Ticket Summary`, theme: "modern-inline" },
     slides,
-    ...(links && buttons && spaceLink(summary.team) ? { buttons: [{ label: `Open ${label} in Workbench`, type: "+", action: { type: "open.url", data: { web: spaceLink(summary.team) } } }] } : {}),
+    ...(links && buttons && spaceLink(summary.team) ? { buttons: [{ label: "Open in Workbench", type: "+", action: { type: "open.url", data: { web: spaceLink(summary.team) } } }] } : {}),
   };
 }
 
