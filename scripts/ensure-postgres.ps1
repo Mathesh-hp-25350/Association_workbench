@@ -11,12 +11,16 @@
 
   -StartOnly  Only start an already installed PostgreSQL (used by the background service).
   -Stop       Stop the local PostgreSQL.
+  -AllowRemoteFrom  Let another machine connect, e.g. -AllowRemoteFrom 10.20.30.0/24 (one machine: 10.20.30.45/32).
+              Listens on all interfaces and allows only the workbench user, only that database, only from that address range.
+              Remembered in .pgdata, so later run.bat starts keep it. Also open the firewall port (see the printed command).
   -Port       Port to listen on (default 5433, so it never clashes with another PostgreSQL on 5432).
 #>
 param(
   [switch]$StartOnly,
   [switch]$Stop,
-  [int]$Port = 5433
+  [int]$Port = 5433,
+  [string]$AllowRemoteFrom = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -147,6 +151,30 @@ if (-not (Test-Path -LiteralPath (Join-Path $dataDir "PG_VERSION"))) {
   }
 }
 
+# --- 2b. Optional remote access ------------------------------------------------------------------
+$restartNeeded = $false
+if ($AllowRemoteFrom) {
+  if ($AllowRemoteFrom -notmatch "^[0-9a-fA-F:.]+/\d{1,3}$") { throw "-AllowRemoteFrom must be a CIDR range such as 10.20.30.0/24 or 10.20.30.45/32." }
+  $conf = Join-Path $dataDir "postgresql.conf"
+  $hba  = Join-Path $dataDir "pg_hba.conf"
+  $noBom = New-Object Text.UTF8Encoding($false)
+  if (-not ([IO.File]::ReadAllText($conf) -match "# workbench-remote")) {
+    [IO.File]::AppendAllText($conf, "`n# workbench-remote`nlisten_addresses = '*'`n", $noBom)
+    $restartNeeded = $true
+  }
+  $hbaLine = "host    $dbName    $dbUser    $AllowRemoteFrom    scram-sha-256"
+  if (-not ([IO.File]::ReadAllText($hba) -match [regex]::Escape($hbaLine))) {
+    [IO.File]::AppendAllText($hba, "`n# workbench-remote`n$hbaLine`n", $noBom)
+    $restartNeeded = $true
+  }
+  Write-Step "Remote access allowed from $AllowRemoteFrom. Open the firewall once (Administrator PowerShell):"
+  Write-Host "  New-NetFirewallRule -DisplayName 'Association Workbench PostgreSQL' -Direction Inbound -Protocol TCP -LocalPort $Port -RemoteAddress $AllowRemoteFrom -Action Allow" -ForegroundColor Yellow
+}
+if ($restartNeeded -and (Test-PgReady)) {
+  Write-Step "Restarting PostgreSQL to apply remote access..."
+  Invoke-Native (Join-Path $bin "pg_ctl.exe") @("stop", "-D", $dataDir, "-m", "fast") | Out-Null
+}
+
 # --- 3. Start -----------------------------------------------------------------------------------
 if (Test-PgReady) {
   Write-Step "Already running on port $Port."
@@ -155,7 +183,7 @@ if (Test-PgReady) {
   New-Item -ItemType Directory -Path $logDir -Force | Out-Null
   # pg_ctl leaves the server running in the background. Calling it through a PowerShell pipeline would wait forever
   # for the server to close that pipe, so run it as its own process and wait only for pg_ctl itself.
-  $argLine = "start -D `"$dataDir`" -o `"-p $Port -c listen_addresses=localhost`" -l `"$(Join-Path $logDir 'postgres.log')`" -w -t 90"
+  $argLine = "start -D `"$dataDir`" -o `"-p $Port`" -l `"$(Join-Path $logDir 'postgres.log')`" -w -t 90"
   $outFile = Join-Path $logDir "pg_ctl.out.log"
   $errFile = Join-Path $logDir "pg_ctl.err.log"
   $proc = Start-Process -FilePath (Join-Path $bin "pg_ctl.exe") -ArgumentList $argLine -NoNewWindow -PassThru `
