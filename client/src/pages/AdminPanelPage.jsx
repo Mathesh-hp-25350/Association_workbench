@@ -156,7 +156,7 @@ export default function AdminPanelPage() {
       if (res.mode === "text") {
         pushToast({ type: "info", title: "Posted As Text Table", message: `Cliq did not accept the card: ${res.cardError || "unknown reason"}` });
       } else {
-        pushToast({ type: "success", title: "Posted To Cliq", message: `${res.people} people, ${res.total} pending tickets (${res.mode === "card" ? "full card" : "simple card"}).` });
+        pushToast({ type: "success", title: "Posted To Cliq", message: `${res.people} people, ${res.total} pending tickets (${res.mode === "card" ? "full card with button and link" : res.mode === "card-link-only" ? "card with link line - Cliq refused the button" : "card without links - Cliq refused them"}).` });
       }
     } catch (err) {
       pushToast({ type: "error", title: "Cliq Post Failed", message: err.message });

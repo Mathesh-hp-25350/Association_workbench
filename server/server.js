@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import compression from "compression";
 import express from "express";
 import helmet from "helmet";
@@ -51,6 +52,12 @@ app.use(validateAllowedHost);
 app.use(sessionMiddleware);
 
 // Health endpoint (non-sensitive operational check only)
+// Public (no login) so Zoho Cliq can load the bot picture.
+app.get("/bot-logo.png", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=86400");
+  res.sendFile(path.join(path.dirname(fileURLToPath(import.meta.url)), "assets", "bot-logo.png"));
+});
+
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
