@@ -88,13 +88,15 @@ export function formatSummaryMessages(summary) {
   return messages;
 }
 
-const MEDAL = ["\u{1F947}", "\u{1F948}", "\u{1F949}"];
+// Bot picture is fixed for every module: set CLIQ_BOT_IMAGE (public https image link, e.g. the Desk logo) in .env.
+const BOT_IMAGE = String(process.env.CLIQ_BOT_IMAGE || "").trim();
+const DEFAULT_BOT_NAME = { vmdr: "VMDR Bot", native: "Native Bot", endpoint: "Endpoint Bot" };
 const MAX_TABLE_ROWS = 40;
 
-function botIdentity(cfg = {}) {
-  const name = String(cfg.botName || "Association Bot").trim().slice(0, 40) || "Association Bot";
+function botIdentity(cfg = {}, team = "") {
+  const name = String(cfg.botName || DEFAULT_BOT_NAME[team] || "Association Bot").trim().slice(0, 40);
   const bot = { name };
-  if (/^https:\/\//i.test(String(cfg.botImage || ""))) bot.image = String(cfg.botImage).trim();
+  if (/^https:\/\//i.test(BOT_IMAGE)) bot.image = BOT_IMAGE;
   return bot;
 }
 
@@ -123,13 +125,13 @@ export function buildRichPayload(summary, cfg = {}, { simple = false } = {}) {
       title: "Pending tickets by person",
       data: {
         headers: ["Rank", "Person", "Pending"],
-        rows: shown.map((r, i) => ({ Rank: MEDAL[i] || String(i + 1), Person: r.person, Pending: String(r.count) })),
+        rows: shown.map((r, i) => ({ Rank: String(i + 1), Person: r.person, Pending: String(r.count) })),
       },
     });
   }
   return {
     text: `${label} pending summary: ${summary.total} tickets across ${rows.length} people (${period})`,
-    bot: botIdentity(cfg),
+    bot: botIdentity(cfg, summary.team),
     card: { title: `${label} - Pending Ticket Summary`, theme: "modern-inline" },
     slides,
   };
@@ -137,8 +139,6 @@ export function buildRichPayload(summary, cfg = {}, { simple = false } = {}) {
 
 async function postJson(webhookUrl, payload, cfg = {}) {
   const url = new URL(webhookUrl);
-  const botUnique = String(cfg.botUniqueName || "").trim();
-  if (botUnique) url.searchParams.set("bot_unique_name", botUnique);
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   if (!res.ok) {
     const body = (await res.text().catch(() => "")).slice(0, 300);
@@ -171,7 +171,7 @@ export async function sendSummaryNow(team, actor = "cliq-bot") {
   if (!posted) {
     // Card rejected (or turned off): monospace table text, still under the bot identity.
     mode = "text";
-    for (const text of messages) await postJson(webhookUrl, { text, bot: botIdentity(cfg) }, cfg);
+    for (const text of messages) await postJson(webhookUrl, { text, bot: botIdentity(cfg, team) }, cfg);
   }
   await appendAuditLog({ actor, action: "CLIQ_SUMMARY_POSTED", target: `${team}.csv`, status: "success", details: { total: summary.total, people: summary.rows.length } });
   return { total: summary.total, people: summary.rows.length, messages: messages.length, mode, cardError };
@@ -189,13 +189,9 @@ export function validateCliqInput(input, existing = {}) {
   if (!times.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t))) throw userError("Times must look like 09:30 (24-hour).");
   if (!days.length) throw userError("Pick at least one day of the week.");
   if (!Number.isFinite(months) || months < 1 || months > 12) throw userError("Months must be between 1 and 12.");
-  const botName = String(input?.botName ?? existing.botName ?? "Association Bot").trim().slice(0, 40) || "Association Bot";
-  const botImage = String(input?.botImage ?? existing.botImage ?? "").trim();
-  if (botImage && !/^https:\/\/\S+$/i.test(botImage)) throw userError("Bot image must be an https:// image link.");
-  const botUniqueName = String(input?.botUniqueName ?? existing.botUniqueName ?? "").trim();
-  if (botUniqueName && !/^[a-z0-9_]{2,60}$/i.test(botUniqueName)) throw userError("Bot unique name may contain only letters, numbers and underscores.");
+  const botName = String(input?.botName ?? existing.botName ?? "").trim().slice(0, 40);
   const rich = input?.rich === undefined ? existing.rich !== false : Boolean(input.rich);
-  return { times, days, months, botName, botImage, botUniqueName, rich };
+  return { times, days, months, botName, rich };
 }
 
 export function computeNextCliqRun(cfg, from = new Date()) {
