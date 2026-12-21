@@ -292,7 +292,12 @@ router.put("/admin/cliq", requireAnyAdmin, async (req, res, next) => {
     const current = all[team] || {};
 
     if (!req.body?.enabled) {
-      await updateCliq({ teams: { ...all, [team]: { ...current, enabled: false, nextRunAt: null } } });
+      // Keep the webhook and schedule even when posting is OFF, so "Post now" works after saving.
+      let kept = { ...current, enabled: false, nextRunAt: null };
+      if (String(req.body?.webhookUrl || "").trim()) kept.webhookEnc = sealToken(validateWebhookUrl(req.body.webhookUrl));
+      try { kept = { ...kept, ...validateCliqInput(req.body, current), enabled: false, nextRunAt: null }; } catch { /* keep previous schedule */ }
+      kept.configuredBy = actor;
+      await updateCliq({ teams: { ...all, [team]: kept } });
       await appendAuditLog({ actor, action: "CLIQ_SCHEDULE_DISABLED", target: `${team}.csv`, status: "success" });
       return res.json({ ok: true, cliq: publicCliq(managedSpaces(req)) });
     }

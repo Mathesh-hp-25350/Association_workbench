@@ -130,7 +130,7 @@ export default function AdminPanelPage() {
     try {
       const res = await api.saveCliq({ team, ...settings });
       setCliq(res.cliq);
-      pushToast({ type: "success", title: settings.enabled ? "Cliq Posting Enabled" : "Cliq Posting Stopped", message: `${team.toUpperCase()} summary schedule saved.` });
+      pushToast({ type: "success", title: settings.enabled ? "Cliq Posting Enabled" : "Cliq Settings Saved", message: settings.enabled ? `${team.toUpperCase()} summary schedule saved.` : `${team.toUpperCase()} saved with scheduled posting OFF. You can use Post now.` });
     } catch (err) {
       pushToast({ type: "error", title: "Cliq Settings Not Saved", message: err.message });
     } finally {
