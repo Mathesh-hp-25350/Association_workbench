@@ -14,7 +14,14 @@ const initialsOf = (name) => {
 };
 
 /** Name-tag style chip: coloured initials disc, name, and a remove button revealed on hover/focus. */
-export default function PersonTag({ name, onRemove }) {
+export default function PersonTag({ name, onRemove, avatarOnly }) {
+  if (avatarOnly) {
+    return (
+      <span className="aw-person-av aw-person-av-lg" style={{ ["--h"]: hueOf(name) }} title={name}>
+        {initialsOf(name)}
+      </span>
+    );
+  }
   return (
     <span className="aw-person" style={{ ["--h"]: hueOf(name) }}>
       <span className="aw-person-av">{initialsOf(name)}</span>

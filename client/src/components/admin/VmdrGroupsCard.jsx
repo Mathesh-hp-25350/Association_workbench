@@ -104,7 +104,7 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
                 {sectionGroups.length} group{sectionGroups.length === 1 ? "" : "s"}
               </span>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: 12 }}>
               {sectionGroups.map((group) => {
                 const editing = editingId === group.id;
                 return (
@@ -130,17 +130,15 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
                       </>
                     ) : (
                       <>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                          <div className="aw-group-owner">
-                            <PersonTag name={group.assignee} />
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontFamily: "var(--font-display)", fontSize: "0.9rem", fontWeight: 700 }}>{group.label}</div>
-                              <div className="aw-mono" style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-                                owner · {group.developers.length} developer{group.developers.length === 1 ? "" : "s"}
-                              </div>
+                        <div className="aw-group-head">
+                          <PersonTag name={group.assignee} avatarOnly />
+                          <div className="aw-group-title">
+                            <div className="aw-group-label">{group.label}</div>
+                            <div className="aw-mono aw-group-meta">
+                              {group.assignee} · {group.developers.length} dev{group.developers.length === 1 ? "" : "s"}
                             </div>
                           </div>
-                          <div style={{ display: "flex", gap: 4 }}>
+                          <div className="aw-group-actions">
                             <button type="button" className="aw-btn aw-btn-ghost" title="Edit group" onClick={() => startEdit(group)}><Pencil size={13} /></button>
                             <button type="button" className="aw-btn aw-btn-ghost" title="Delete group" style={{ color: "var(--accent-rose)" }} onClick={() => removeGroup(group.id)}><Trash2 size={13} /></button>
                           </div>
