@@ -27,6 +27,7 @@ import { TableSkeleton } from "../components/common/SkeletonLoader";
 import StatusBadge from "../components/common/StatusBadge";
 import CsvUploadCard from "../components/datamanagement/CsvUploadCard";
 import { useAuth } from "../context/AuthContext";
+import { useUnsavedChanges } from "../context/UnsavedContext";
 import { useToast } from "../context/ToastContext";
 import { api } from "../services/api";
 
@@ -246,6 +247,12 @@ export default function AdminPanelPage() {
       setRunning(false);
     }
   };
+
+  const ROSTER_FIELDS = ["nativeDebuggerNames", "nativeAssigneeNames", "vmdrDebuggerNames", "endpointDebuggerNames", "endpointAssigneeNames"];
+  const rosterDirty =
+    Boolean(editableConfig && overview?.config) &&
+    ROSTER_FIELDS.some((f) => JSON.stringify(editableConfig[f] || []) !== JSON.stringify(overview.config[f] || []));
+  useUnsavedChanges("Team Rosters", rosterDirty);
 
   const handleSaveConfig = async () => {
     if (!editableConfig) return;
@@ -527,7 +534,7 @@ export default function AdminPanelPage() {
                 Manage active developer/debugger lists used by the association engine
               </div>
             </div>
-            <button type="button" className="aw-btn aw-btn-primary" onClick={handleSaveConfig} disabled={savingConfig}>
+            <button type="button" className={`aw-btn aw-btn-primary${rosterDirty ? " aw-btn-attention" : ""}`} onClick={handleSaveConfig} disabled={savingConfig}>
               <Save size={15} />
               {savingConfig ? "Saving..." : "Save Roster Changes"}
             </button>

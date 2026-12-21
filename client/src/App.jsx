@@ -8,6 +8,7 @@ import AppShell from "./components/layout/AppShell";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
+import { UnsavedProvider } from "./context/UnsavedContext";
 import AuthGate from "./pages/AuthGate";
 
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
@@ -107,9 +108,11 @@ export default function App() {
         </div>
         <BrowserRouter>
           <ToastProvider>
+            <UnsavedProvider>
             <AuthProvider>
               <AuthenticatedApp />
             </AuthProvider>
+            </UnsavedProvider>
           </ToastProvider>
         </BrowserRouter>
       </ThemeProvider>

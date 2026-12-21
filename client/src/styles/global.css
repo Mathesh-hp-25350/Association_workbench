@@ -887,3 +887,21 @@ h4 {
 
 /* Month panels and cards: brighter edge in dark mode */
 [data-theme="dark"] .glass-card { border-color: rgba(255, 170, 120, 0.28); box-shadow: 0 0 0 1px rgba(255, 138, 76, 0.06), 0 0 28px -16px rgba(255, 138, 76, 0.55); }
+
+/* ---------- Unsaved-changes guard ---------- */
+.aw-unsaved-pill {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 900;
+  display: flex; align-items: center; gap: 10px; max-width: min(92vw, 640px); padding: 10px 16px; border-radius: 999px;
+  background: var(--bg-surface-deep); color: var(--text-primary); font-size: 0.82rem;
+  border: 1px solid var(--accent-amber); box-shadow: 0 0 22px -4px rgba(251, 191, 36, 0.55), 0 14px 30px -14px rgba(0,0,0,0.5);
+  animation: aw-unsaved-in 0.3s ease, aw-unsaved-pulse 2.4s ease-in-out 0.3s infinite;
+}
+.aw-unsaved-pill svg { color: var(--accent-amber); flex-shrink: 0; }
+@keyframes aw-unsaved-in { from { opacity: 0; transform: translate(-50%, 16px); } }
+@keyframes aw-unsaved-pulse { 50% { box-shadow: 0 0 30px 0 rgba(251, 191, 36, 0.8), 0 14px 30px -14px rgba(0,0,0,0.5); } }
+.aw-unsaved-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(8, 6, 4, 0.6); }
+.aw-unsaved-modal { width: min(460px, 100%); padding: 22px; }
+.aw-btn-attention { animation: aw-attn 1.6s ease-in-out infinite; }
+@keyframes aw-attn { 50% { box-shadow: 0 0 0 6px rgba(255, 138, 76, 0.28), 0 0 24px 2px rgba(255, 138, 76, 0.6); } }
+.aw-unsaved-note { font-size: 0.74rem; font-weight: 700; color: var(--accent-amber); display: inline-flex; align-items: center; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .aw-unsaved-pill, .aw-btn-attention { animation: none; } }

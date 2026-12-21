@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Cpu, Laptop, Layers, Plus, Save, Trash2, Users } from "lucide-react";
 import GlassCard from "../common/GlassCard";
+import { useUnsavedChanges } from "../../context/UnsavedContext";
 
 const SPACES = [
   { key: "vmdr", title: "VMDR Space", icon: Cpu, accent: "#8b7cff" },
@@ -47,6 +48,8 @@ export default function SpaceAccessCard({
     JSON.stringify(draft) !==
     JSON.stringify({ vmdr: teamAccess?.vmdr || [], native: teamAccess?.native || [], endpoint: teamAccess?.endpoint || [] });
 
+  useUnsavedChanges(title, dirty);
+
   const bothSpaces = draft.vmdr.filter((n) => draft.native.includes(n));
 
   return (
@@ -66,10 +69,13 @@ export default function SpaceAccessCard({
             )}
           </div>
         </div>
-        <button type="button" className="aw-btn aw-btn-primary" onClick={() => onSave(draft)} disabled={saving || !dirty}>
+        <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
+        {dirty && <span className="aw-unsaved-note">Unsaved changes</span>}
+        <button type="button" className={`aw-btn aw-btn-primary${dirty ? " aw-btn-attention" : ""}`} onClick={() => onSave(draft)} disabled={saving || !dirty}>
           <Save size={15} />
           {saving ? "Saving..." : saveLabel}
         </button>
+        </div>
       </div>
 
       {!adminList && !accessConfigured && !dirty && (

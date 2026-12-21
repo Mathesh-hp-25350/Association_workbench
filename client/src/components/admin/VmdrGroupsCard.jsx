@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Check, ChevronDown, Pencil, Plus, Save, Trash2, Users, X } from "lucide-react";
 import { normalizeName } from "@shared/associationEngine";
 import GlassCard from "../common/GlassCard";
+import { useUnsavedChanges } from "../../context/UnsavedContext";
 import PersonTag from "./PersonTag";
 
 const SECTIONS = ["Patch", "Vulnerability"];
@@ -26,6 +27,7 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
   }, [groups]);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(groups || []);
+  useUnsavedChanges("VMDR Developer Grouping", dirty);
 
   const addGroup = () => {
     const assignee = normalizeName(form.assignee);
@@ -89,10 +91,13 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
             tickets created from November 2026 onward; earlier months keep their fixed historical groups.
           </div>
         </div>
-        <button type="button" className="aw-btn aw-btn-primary" onClick={() => onSave(draft)} disabled={saving || !dirty}>
+        <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
+          {dirty && <span className="aw-unsaved-note">Unsaved changes</span>}
+          <button type="button" className={`aw-btn aw-btn-primary${dirty ? " aw-btn-attention" : ""}`} onClick={() => onSave(draft)} disabled={saving || !dirty}>
           <Save size={15} />
           {saving ? "Saving..." : "Save Groups"}
         </button>
+        </div>
       </div>
 
       {SECTIONS.map((section) => {
