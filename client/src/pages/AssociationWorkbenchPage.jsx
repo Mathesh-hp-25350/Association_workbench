@@ -49,6 +49,7 @@ import {
 } from "@shared/associationEngine";
 import { pageVariants } from "../animations/variants";
 import DrilldownModal from "../components/association/DrilldownModal";
+import { getAssigneeOptions } from "../utils/assigneeOptions";
 import SupportCalendarPanel from "../components/association/SupportCalendarPanel";
 import TicketDetailDrawer from "../components/association/TicketDetailDrawer";
 import ChartTooltip from "../components/common/ChartTooltip";
@@ -657,6 +658,7 @@ export default function AssociationWorkbenchPage({ team }) {
           team={team}
           months={supportCalendarMonths}
           supportRules={config?.supportSplitRules}
+          assigneeOptions={getAssigneeOptions(config, team)}
           isAdmin={isAdmin}
           onSaveRules={handleSaveSupportRules}
         />

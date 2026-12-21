@@ -17,6 +17,7 @@ const DataManagementPage = lazy(() => import("./pages/DataManagementPage"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const AdminPanelPage = lazy(() => import("./pages/AdminPanelPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const MyTicketsPage = lazy(() => import("./pages/MyTicketsPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 
 function NoSpaceAccess() {
@@ -65,6 +66,7 @@ function AnimatedRoutes() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/space/:team" element={<SpaceRoute />} />
         <Route path="/association" element={<LegacyAssociationRedirect />} />
+        <Route path="/my-tickets" element={<MyTicketsPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/data-management" element={<DataManagementPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />

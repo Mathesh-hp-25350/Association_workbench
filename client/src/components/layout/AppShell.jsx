@@ -6,6 +6,7 @@ import {
   Bell,
   ChevronDown,
   ChevronRight,
+  ClipboardList,
   Cpu,
   Database,
   GitMerge,
@@ -36,6 +37,7 @@ import StatusBadge from "../common/StatusBadge";
 
 const NAV_ITEMS = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard, adminOnly: false },
+  { path: "/my-tickets", label: "My Tickets", icon: ClipboardList, adminOnly: false, needsSpace: true },
   { path: "/space/vmdr", label: "VMDR Space", icon: Cpu, adminOnly: false, space: "vmdr" },
   { path: "/space/native", label: "Native Space", icon: Layers, adminOnly: false, space: "native" },
   { path: "/history", label: "Association History", icon: History, adminOnly: false },
@@ -48,6 +50,7 @@ const NAV_ITEMS = [
 
 const ROUTE_TITLES = {
   "/": { title: "Executive Dashboard", crumb: "Overview" },
+  "/my-tickets": { title: "My Tickets", crumb: "Personal Dashboard" },
   "/space/vmdr": { title: "VMDR Space", crumb: "Ticket Association" },
   "/space/native": { title: "Native Space", crumb: "Ticket Association" },
   "/history": { title: "Association History", crumb: "Execution Logs" },
@@ -88,7 +91,8 @@ export default function AppShell({ children }) {
   const visibleNavItems = useMemo(
     () =>
       NAV_ITEMS.filter(
-        (item) => (!item.adminOnly || isAdmin) && (!item.space || spaces.includes(item.space))
+        (item) => (!item.adminOnly || isAdmin) && (!item.space || spaces.includes(item.space)) &&
+          (!item.needsSpace || spaces.length > 0)
       ),
     [isAdmin, spaces]
   );

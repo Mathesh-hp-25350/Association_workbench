@@ -16,6 +16,7 @@ import { monthKey, normalizeName } from "@shared/associationEngine";
 import { pageVariants } from "../animations/variants";
 import SpaceAccessCard from "../components/admin/SpaceAccessCard";
 import VmdrGroupsCard from "../components/admin/VmdrGroupsCard";
+import { getAssigneeOptions } from "../utils/assigneeOptions";
 import SupportCalendarPanel from "../components/association/SupportCalendarPanel";
 import AdminElevateModal from "../components/common/AdminElevateModal";
 import GlassCard from "../components/common/GlassCard";
@@ -504,6 +505,7 @@ export default function AdminPanelPage() {
               ]),
             ]}
             supportRules={overview?.config?.supportSplitRules}
+            assigneeOptions={getAssigneeOptions(overview?.config, supportTeam)}
             isAdmin={isAdmin}
             onSaveRules={handleSaveSupportRules}
           />

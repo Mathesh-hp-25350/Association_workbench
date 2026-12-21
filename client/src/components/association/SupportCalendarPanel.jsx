@@ -23,6 +23,7 @@ export default function SupportCalendarPanel({
   supportRules,
   isAdmin,
   onSaveRules,
+  assigneeOptions = [],
 }) {
   const sortedMonths = useMemo(() => [...months].sort(monthDesc), [months]);
   const [selectedMonth, setSelectedMonth] = useState(sortedMonths[0] || "");
@@ -228,9 +229,15 @@ export default function SupportCalendarPanel({
             className="aw-input"
             style={{ width: 78 }}
           />
+          <datalist id={`support-assignees-${team}`}>
+            {assigneeOptions.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
           <input
             type="text"
-            placeholder="Assignee (e.g. giri.r)"
+            list={`support-assignees-${team}`}
+            placeholder="Select or type assignee (e.g. giri.r)"
             value={assignee}
             onChange={(e) => setAssignee(e.target.value)}
             className="aw-input"
