@@ -54,26 +54,37 @@ export async function buildPendingSummary(team, months = 6) {
 
 const fmtDate = (d) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
-/** Cliq-ready text, split into <=4500 character messages. */
+/** Cliq-ready text: header plus an aligned monospace table (code block), split into <=4500 character messages. */
 export function formatSummaryMessages(summary) {
   const label = TEAM_LABEL[summary.team] || summary.team;
   const head =
-    `*${label} - pending tickets, last ${summary.months} month${summary.months > 1 ? "s" : ""}*\n` +
-    `Since ${fmtDate(summary.start)} | Total pending: *${summary.total}* | People: ${summary.rows.length}\n`;
+    `*${label} - Pending Ticket Summary*\n` +
+    `Last ${summary.months} month${summary.months > 1 ? "s" : ""} (since ${fmtDate(summary.start)}) | Total pending: *${summary.total}* | People: *${summary.rows.length}*\n`;
   if (!summary.rows.length) return [`${head}\nNo pending tickets in this period.`];
 
-  const width = String(summary.rows.length).length;
-  const lines = summary.rows.map((r, i) => `${String(i + 1).padStart(width, " ")}. ${r.person} - *${r.count}*`);
+  const nameW = Math.min(34, Math.max(6, ...summary.rows.map((r) => r.person.length)));
+  const rankW = String(summary.rows.length).length;
+  const cut = (v) => (v.length > nameW ? `${v.slice(0, nameW - 1)}~` : v);
+  const bar = (n) => "#".repeat(Math.max(1, Math.round((n / summary.rows[0].count) * 12)));
+  const line = `+${"-".repeat(rankW + 2)}+${"-".repeat(nameW + 2)}+${"-".repeat(8)}+${"-".repeat(14)}+`;
+  const row = (a, b, c, d) => `| ${a.padStart(rankW)} | ${b.padEnd(nameW)} | ${c.padStart(6)} | ${d.padEnd(12)} |`;
+  const header = [line, row("#", "Person", "Count", "Share"), line];
+  const lines = summary.rows.map((r, i) => row(String(i + 1), cut(r.person), String(r.count), bar(r.count)));
+
   const messages = [];
-  let current = head;
-  for (const line of lines) {
-    if (current.length + line.length + 1 > MAX_CHUNK) {
-      messages.push(current);
-      current = `*${label} (continued)*\n`;
+  let body = [...header];
+  const flush = (last) => {
+    const text = `${messages.length ? `*${label} (continued)*\n` : head}\n\`\`\`\n${body.join("\n")}${last ? `\n${line}` : ""}\n\`\`\``;
+    messages.push(text);
+  };
+  for (const l of lines) {
+    if (body.join("\n").length + l.length + 200 > MAX_CHUNK) {
+      flush(false);
+      body = [...header];
     }
-    current += `\n${line}`;
+    body.push(l);
   }
-  messages.push(current);
+  flush(true);
   return messages;
 }
 
@@ -88,7 +99,7 @@ function botIdentity(cfg = {}) {
 }
 
 /** Cliq message card: headline, KPI labels, share chart and ranking table (Cliq has no free HTML, cards are its rich format). */
-export function buildRichPayload(summary, cfg = {}) {
+export function buildRichPayload(summary, cfg = {}, { simple = false } = {}) {
   const label = TEAM_LABEL[summary.team] || summary.team;
   const period = `Last ${summary.months} month${summary.months > 1 ? "s" : ""} (since ${fmtDate(summary.start)})`;
   const rows = summary.rows;
@@ -101,7 +112,7 @@ export function buildRichPayload(summary, cfg = {}) {
     },
   ];
   if (rows.length) {
-    slides.push({
+    if (!simple) slides.push({
       type: "percentage_chart",
       title: "Share of pending tickets (top 8)",
       data: top.map((r) => ({ label: `${r.person} (${r.count})`, value: String(Math.max(1, Math.round((r.count / (summary.total || 1)) * 100))) })),
@@ -115,7 +126,6 @@ export function buildRichPayload(summary, cfg = {}) {
         rows: shown.map((r, i) => ({ Rank: MEDAL[i] || String(i + 1), Person: r.person, Pending: String(r.count) })),
       },
     });
-    if (rows.length > MAX_TABLE_ROWS) slides.push({ type: "text", data: `+ ${rows.length - MAX_TABLE_ROWS} more people not shown` });
   }
   return {
     text: `${label} pending summary: ${summary.total} tickets across ${rows.length} people (${period})`,
@@ -145,16 +155,26 @@ export async function sendSummaryNow(team, actor = "cliq-bot") {
   const summary = await buildPendingSummary(team, cfg.months);
   const messages = formatSummaryMessages(summary);
   let mode = "card";
-  try {
-    if (cfg.rich === false) throw new Error("plain");
-    await postJson(webhookUrl, buildRichPayload(summary, cfg), cfg);
-  } catch (err) {
-    // Card rejected (or turned off): fall back to formatted text, still under the bot identity.
+  let cardError = "";
+  const attempts = cfg.rich === false ? [] : [buildRichPayload(summary, cfg), buildRichPayload(summary, cfg, { simple: true })];
+  let posted = false;
+  for (const payload of attempts) {
+    try {
+      await postJson(webhookUrl, payload, cfg);
+      posted = true;
+      if (payload === attempts[1]) mode = "card-simple";
+      break;
+    } catch (err) {
+      cardError = err.message;
+    }
+  }
+  if (!posted) {
+    // Card rejected (or turned off): monospace table text, still under the bot identity.
     mode = "text";
     for (const text of messages) await postJson(webhookUrl, { text, bot: botIdentity(cfg) }, cfg);
   }
   await appendAuditLog({ actor, action: "CLIQ_SUMMARY_POSTED", target: `${team}.csv`, status: "success", details: { total: summary.total, people: summary.rows.length } });
-  return { total: summary.total, people: summary.rows.length, messages: messages.length, mode };
+  return { total: summary.total, people: summary.rows.length, messages: messages.length, mode, cardError };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -153,7 +153,11 @@ export default function AdminPanelPage() {
     try {
       const res = await api.cliqSend(team, false);
       if (res.cliq) setCliq(res.cliq);
-      pushToast({ type: "success", title: "Posted To Cliq", message: `${res.people} people, ${res.total} pending tickets.` });
+      if (res.mode === "text") {
+        pushToast({ type: "info", title: "Posted As Text Table", message: `Cliq did not accept the card: ${res.cardError || "unknown reason"}` });
+      } else {
+        pushToast({ type: "success", title: "Posted To Cliq", message: `${res.people} people, ${res.total} pending tickets (${res.mode === "card" ? "full card" : "simple card"}).` });
+      }
     } catch (err) {
       pushToast({ type: "error", title: "Cliq Post Failed", message: err.message });
     } finally {
