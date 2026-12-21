@@ -7,7 +7,7 @@ import {
   parseCsv,
   processTeamDataset,
 } from "../../shared/associationEngine.js";
-import { appendAssociationRun, appendAuditLog, readDb } from "../database/store.js";
+import { appendAssociationRun, appendAuditLog, attachUploadSnapshot, readDb } from "../database/store.js";
 import {
   ALLOWED_TEAMS,
   getDatasetStatusSummary,
@@ -165,6 +165,21 @@ function buildAssociationTrend(db, spaces, currentData) {
     rows.set(p.day, row);
   });
   return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** After a dataset file changed: drop the cache and store this sheet's ticket counts for the dashboard trend. */
+export async function recordUploadSnapshot(team, uploadId) {
+  invalidateDatasetCache(team);
+  try {
+    const processed = await loadProcessedTeam(team);
+    await attachUploadSnapshot(uploadId, {
+      totalTickets: processed.stats.totalTickets,
+      pendingTickets: processed.stats.unassociatedTickets,
+      associatedTickets: processed.stats.associatedTickets,
+    });
+  } catch (err) {
+    console.warn("[Dataset] Could not record snapshot:", err?.message || err);
+  }
 }
 
 export async function getDashboardOverview(spaces = ["native", "vmdr"]) {

@@ -53,7 +53,7 @@ export const env = {
   // Zoho OAuth 2.0 configuration (preserved from Previous_project/auth.asp + profile userinfo scope)
   zohoClientId: String(process.env.ZOHO_CLIENT_ID || "1000.WAC86Z8NNKIJ70CH7T7PZGTYOOW3OM").trim(),
   zohoClientSecret: String(process.env.ZOHO_CLIENT_SECRET || "").trim(),
-  zohoScope: String(process.env.ZOHO_SCOPE || "aaaserver.profile.READ,ZOHOPEOPLE.forms.ALL").trim(),
+  zohoScope: String(process.env.ZOHO_SCOPE || "aaaserver.profile.READ,ZOHOPEOPLE.forms.ALL,ZohoCreator.report.READ").trim(),
   zohoAuthUrl: String(process.env.ZOHO_AUTH_URL || "https://accounts.zoho.in/oauth/v2/auth").trim(),
   zohoTokenUrl: String(process.env.ZOHO_TOKEN_URL || "https://accounts.zoho.in/oauth/v2/token").trim(),
   zohoUserInfoUrl: String(process.env.ZOHO_USERINFO_URL || "https://accounts.zoho.in/oauth/user/info").trim(),
@@ -82,6 +82,17 @@ export const env = {
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean),
+
+  // Zoho Creator (RMT) report sync - uses the signed-in admin's OAuth token (scope ZohoCreator.report.READ)
+  creatorApiBase: String(process.env.CREATOR_API_BASE || "https://www.zohoapis.in").trim().replace(/\/+$/, ""),
+  creatorOwner: String(process.env.CREATOR_ACCOUNT_OWNER || "adventnetwebmaster").trim(),
+  creatorApp: String(process.env.CREATOR_APP_LINK_NAME || "unified-rmt").trim(),
+  creatorReports: {
+    vmdr: String(process.env.CREATOR_REPORT_VMDR || "PV_SupportTktYetProcess").trim(),
+    native: String(process.env.CREATOR_REPORT_NATIVE || "Agent_Remote_Notification_Tkt_Yet_To_Process").trim(),
+  },
+  creatorFieldConfig: String(process.env.CREATOR_FIELD_CONFIG || "all").trim(),
+  creatorMaxRecords: Math.min(1000, Math.max(1, Number(process.env.CREATOR_MAX_RECORDS || 1000))),
 
   // CSV Upload Limits
   maxUploadBytes: Number(process.env.MAX_UPLOAD_BYTES || 100 * 1024 * 1024),

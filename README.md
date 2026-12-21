@@ -129,3 +129,10 @@ start-dev.bat
 - **Dashboard** – "Total Tickets Pending in VMDR" card and an **Association Trend** line chart: ticket count of every uploaded
   data sheet by upload date (toggle Total / Pending). Each CSV upload now stores a snapshot for this chart.
 - `shared-data/*.csv` is git-ignored (customer ticket data); upload the sheets from Admin Panel on each machine.
+
+### Sync now (Zoho Creator RMT)
+Admins get **Sync now** and **Test connection** on each dataset card (Data Management and Admin Panel). It pulls the report through the
+Creator API v2.1 using the signed-in admin's Zoho token, converts it to CSV and runs the normal validation + atomic replace
+(uploading a CSV still works). Reports: VMDR -> `PV_SupportTktYetProcess`, Native (agent) -> `Agent_Remote_Notification_Tkt_Yet_To_Process`
+(app `unified-rmt`, owner `adventnetwebmaster`; override via `CREATOR_*` in `.env`).
+Requirements: `ZohoCreator.report.READ` in `ZOHO_SCOPE`, restart, then sign out/in once to grant it; the admin must be able to open the reports.

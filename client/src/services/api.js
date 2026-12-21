@@ -86,6 +86,12 @@ export const api = {
       body: JSON.stringify({ config }),
     }),
 
+  syncDataset: (team, dryRun = false) =>
+    request(`/api/datasets/sync/${encodeURIComponent(team)}`, {
+      method: "POST",
+      body: JSON.stringify({ dryRun }),
+    }),
+
   updateTeamAccess: (teamAccess) =>
     request("/api/admin/access", {
       method: "PUT",

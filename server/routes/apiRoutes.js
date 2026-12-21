@@ -2,16 +2,17 @@ import path from "node:path";
 import express from "express";
 import multer from "multer";
 import { env } from "../config/env.js";
+import { fetchReportRecords, getCreatorAccessToken, recordsToCsv } from "../creator/creatorSync.js";
 import {
   getAnalyticsReport,
   getDashboardOverview,
   invalidateDatasetCache,
   loadProcessedTeam,
+  recordUploadSnapshot,
   runAssociationProcess,
 } from "../association/associationService.js";
 import {
   appendAuditLog,
-  attachUploadSnapshot,
   clearHistoryStore,
   readDb,
   updateRuntimeConfig,
@@ -145,19 +146,8 @@ router.post("/datasets/upload/:team", requireAdmin, (req, res, next) => {
         uploadedBy: actor,
       });
 
-      invalidateDatasetCache(team);
-
       // Record ticket counts of this data sheet so the dashboard can trend them by upload date.
-      try {
-        const processed = await loadProcessedTeam(team);
-        await attachUploadSnapshot(result.uploadRecord.id, {
-          totalTickets: processed.stats.totalTickets,
-          pendingTickets: processed.stats.unassociatedTickets,
-          associatedTickets: processed.stats.associatedTickets,
-        });
-      } catch (snapshotErr) {
-        console.warn("[Upload] Could not record dataset snapshot:", snapshotErr?.message || snapshotErr);
-      }
+      await recordUploadSnapshot(team, result.uploadRecord.id);
 
       const datasetStatus = await getDatasetStatusSummary();
       res.json({ ...result, datasets: datasetStatus });
@@ -171,6 +161,65 @@ router.post("/datasets/upload/:team", requireAdmin, (req, res, next) => {
       next(err);
     }
   });
+});
+
+// Pull the current report straight from Zoho Creator (RMT) instead of uploading an exported CSV.
+const syncing = new Set();
+
+router.post("/datasets/sync/:team", requireAdmin, async (req, res, next) => {
+  const team = String(req.params.team || "").toLowerCase();
+  if (!ALLOWED_TEAMS[team]) {
+    return res.status(400).json({ error: "Invalid dataset target. Expected 'native' or 'vmdr'." });
+  }
+  if (syncing.has(team)) {
+    return res.status(409).json({ error: `A ${team.toUpperCase()} sync is already running.` });
+  }
+  syncing.add(team);
+  try {
+    const actor = req.session.user?.email || req.session.user?.name || "admin";
+    const token = await getCreatorAccessToken(req);
+    const { report, records } = await fetchReportRecords(token, team);
+    const { csv, headers } = recordsToCsv(records);
+    const dryRun = Boolean(req.body?.dryRun);
+
+    if (dryRun) {
+      return res.json({
+        ok: true,
+        dryRun: true,
+        team,
+        report,
+        recordCount: records.length,
+        headers,
+        sampleRecord: records[0] || null,
+      });
+    }
+    if (!records.length) {
+      return res.status(422).json({ error: `Creator report ${report} returned no records; the existing ${team}.csv was kept.` });
+    }
+
+    const result = await validateAndSaveDatasetUpload({
+      team,
+      fileBuffer: Buffer.from(csv, "utf8"),
+      originalName: `${team}-creator-sync.csv`,
+      uploadedBy: `${actor} (Creator sync)`,
+    });
+    await recordUploadSnapshot(team, result.uploadRecord.id);
+    const datasetStatus = await getDatasetStatusSummary();
+    return res.json({ ...result, report, recordCount: records.length, headers, datasets: datasetStatus });
+  } catch (err) {
+    if (err.validation) {
+      return res.status(err.statusCode || 400).json({
+        error: `${err.message} (Creator columns received: ${(err.validation.details?.headers || []).slice(0, 60).join(", ") || "none"})`,
+        validation: err.validation,
+      });
+    }
+    if (err.code?.startsWith?.("CREATOR_")) {
+      return res.status(err.statusCode || 502).json({ error: err.message, code: err.code });
+    }
+    return next(err);
+  } finally {
+    syncing.delete(team);
+  }
 });
 
 router.get("/history", (req, res) => {
