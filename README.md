@@ -154,3 +154,4 @@ current ticket counts (history under *Snapshot History*).
 Run **`install-service.bat`** once from a normal (non-admin) window. It prepares everything (same as `run.bat`), then registers a hidden
 task that starts PostgreSQL + the app every time you log in to Windows and restarts the server if it crashes. Open `http://localhost:2404`.
 After pulling new code run `install-service.bat -Rebuild` (it restarts the app). `uninstall-service.bat` removes it. Log: `logs\workbench.log`.
+Service commands (double-click or run from the project folder): `install-service.bat` · `restart-service.bat` (`-Rebuild` after a pull, `-WithDb` to restart PostgreSQL too) · `uninstall-service.bat`.
