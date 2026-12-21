@@ -108,17 +108,17 @@ const spaceLink = (team, person) => {
 const DEFAULT_BOT_NAME = { vmdr: "VMDR Bot", native: "Native Bot", endpoint: "Endpoint Bot" };
 const MAX_TABLE_ROWS = 40;
 
-function botIdentity(cfg = {}, team = "") {
+function botIdentity(cfg = {}, team = "", withImage = true) {
   const saved = String(cfg.botName || "").trim() === "Association Bot" ? "" : cfg.botName; // old default saved earlier
   const name = String(saved || DEFAULT_BOT_NAME[team] || "Association Bot").trim().slice(0, 40);
   const bot = { name };
-  const image = botImage();
+  const image = withImage ? botImage() : "";
   if (/^https:\/\//i.test(image)) bot.image = image;
   return bot;
 }
 
 /** Cliq message card: headline, KPI labels, share chart and ranking table (Cliq has no free HTML, cards are its rich format). */
-export function buildRichPayload(summary, cfg = {}, { simple = false, links = true, buttons = true } = {}) {
+export function buildRichPayload(summary, cfg = {}, { simple = false, links = true, buttons = true, image = true } = {}) {
   const label = TEAM_LABEL[summary.team] || summary.team;
   const period = `Last ${summary.months} month${summary.months > 1 ? "s" : ""} (since ${fmtDate(summary.start)})`;
   const rows = summary.rows;
@@ -151,7 +151,7 @@ export function buildRichPayload(summary, cfg = {}, { simple = false, links = tr
   }
   return {
     text: `${label} pending summary: ${summary.total} tickets across ${rows.length} people (${period})`,
-    bot: botIdentity(cfg, summary.team),
+    bot: botIdentity(cfg, summary.team, image),
     card: { title: `${label} - Pending Ticket Summary`, theme: "modern-inline" },
     slides,
     ...(links && buttons && spaceLink(summary.team) ? { buttons: [{ label: `Open ${label} in Workbench`, type: "+", action: { type: "open.url", data: { web: spaceLink(summary.team) } } }] } : {}),
@@ -177,26 +177,32 @@ export async function sendSummaryNow(team, actor = "cliq-bot") {
   const messages = formatSummaryMessages(summary);
   let mode = "card";
   let cardError = "";
-  const attempts = cfg.rich === false ? [] : [buildRichPayload(summary, cfg), buildRichPayload(summary, cfg, { links: true, buttons: false }), buildRichPayload(summary, cfg, { links: false })];
+  // Most complete card first; each variant is retried without the bot picture (an unreachable picture makes Cliq refuse the whole message).
+  const variants = [{ links: true, buttons: true }, { links: true, buttons: false }, { links: false }];
+  const attempts = cfg.rich === false ? [] : variants.flatMap((v, i) => [
+    { payload: buildRichPayload(summary, cfg, { ...v, image: true }), mode: ["card", "card-link-only", "card-no-links"][i] },
+    { payload: buildRichPayload(summary, cfg, { ...v, image: false }), mode: ["card", "card-link-only", "card-no-links"][i], noImage: true },
+  ]);
   let posted = false;
-  for (const payload of attempts) {
+  let noImage = false;
+  for (const attempt of attempts) {
     try {
-      await postJson(webhookUrl, payload, cfg);
+      await postJson(webhookUrl, attempt.payload, cfg);
       posted = true;
-      if (payload === attempts[1]) mode = "card-link-only";
-      if (payload === attempts[2]) mode = "card-no-links";
+      mode = attempt.mode;
+      noImage = Boolean(attempt.noImage);
       break;
     } catch (err) {
-      cardError = err.message;
+      if (!cardError) cardError = err.message;
     }
   }
   if (!posted) {
     // Card rejected (or turned off): monospace table text, still under the bot identity.
     mode = "text";
-    for (const text of messages) await postJson(webhookUrl, { text, bot: botIdentity(cfg, team) }, cfg);
+    for (const text of messages) await postJson(webhookUrl, { text, bot: botIdentity(cfg, team, false) }, cfg);
   }
   await appendAuditLog({ actor, action: "CLIQ_SUMMARY_POSTED", target: `${team}.csv`, status: "success", details: { total: summary.total, people: summary.rows.length } });
-  return { total: summary.total, people: summary.rows.length, messages: messages.length, mode, cardError };
+  return { total: summary.total, people: summary.rows.length, messages: messages.length, mode, cardError, noImage };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
