@@ -1,0 +1,12 @@
+node_modules/
+client/dist/
+.env
+*.log
+server/database/workbench-db.json
+server/database/.sessions/
+logs/
+run-background.ps1
+*.tmp
+
+# Ticket exports contain customer data - upload them via Admin Panel / Data Management instead of committing
+shared-data/*.csv

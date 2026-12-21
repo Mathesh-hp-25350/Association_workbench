@@ -1,0 +1,26 @@
+Start service :
+powershell
+cd D:\Association_Workbench
+powershell -ExecutionPolicy Bypass -File .\install-background-service.ps1
+
+Check service status & logs (PowerShell):
+powershell
+Get-ScheduledTask -TaskName "Association Workbench 2.0" | Select-Object TaskName, State
+Get-Content D:\Association_Workbench\logs\workbench.log -Tail 30
+
+Restart after updating files later:
+powershell
+Stop-ScheduledTask -TaskName "Association Workbench 2.0"
+cd D:\Association_Workbench
+npm --prefix client run build
+Start-ScheduledTask -TaskName "Association Workbench 2.0"
+
+Remove the background service:
+powershell
+powershell -ExecutionPolicy Bypass -File D:\Association_Workbench\uninstall-background-service.ps1
+
+
+Restart the service :
+Stop-ScheduledTask -TaskName "Association Workbench 2.0"
+Set-Location D:\Association_Workbench
+powershell -ExecutionPolicy Bypass -File .\install-background-service.ps1 -ForwardPort80

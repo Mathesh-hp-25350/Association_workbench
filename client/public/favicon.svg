@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Association Workbench">
+  <defs>
+    <linearGradient id="awBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="0.55" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#awBg)"/>
+  <rect x="15" y="15" width="34" height="34" rx="8" fill="#060913" fill-opacity="0.88"/>
+  <path d="M22 26h20M22 32h14M22 38h10" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="43" cy="40" r="8" fill="#10b981"/>
+  <path d="M39.5 40l2.4 2.4 4.8-5" fill="none" stroke="#060913" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

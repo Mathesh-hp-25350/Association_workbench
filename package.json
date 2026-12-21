@@ -1,0 +1,20 @@
+{
+  "name": "association-workbench",
+  "version": "2.0.0",
+  "private": true,
+  "description": "For associating tickets",
+  "scripts": {
+    "install:server": "npm --prefix server install",
+    "install:client": "npm --prefix client install",
+    "install:all": "npm install && npm run install:server && npm run install:client",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "dev": "concurrently -k -n API,WEB -c cyan,magenta \"npm run dev:server\" \"npm run dev:client\"",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server run start",
+    "hash-password": "node server/scripts/hash-password.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}
