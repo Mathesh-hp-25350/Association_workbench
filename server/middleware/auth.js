@@ -111,18 +111,61 @@ export const ALL_SPACES = Object.freeze(["vmdr", "native"]);
  *  - Until an admin has populated at least one bucket, access is open to all signed-in users
  *    so that an upgrade of an existing deployment does not lock everybody out.
  */
+function matchesBucket(req, bucket) {
+  const email = String(req.session.user?.email || "").trim().toLowerCase();
+  const handle = email.split("@")[0];
+  return bucket.includes(email) || Boolean(handle && bucket.includes(handle));
+}
+
+/**
+ * Spaces this user administers. Super admins (ADMIN_ZOHO_EMAILS / password elevation) manage every space;
+ * a module admin manages only the spaces whose admin list (set by a super admin) contains them.
+ */
+export function managedSpaces(req) {
+  if (!isSessionValid(req)) return [];
+  if (isAdminSession(req)) return [...ALL_SPACES];
+  const { spaceAdmins } = readDb();
+  return ALL_SPACES.filter((team) => matchesBucket(req, spaceAdmins?.[team] || []));
+}
+
+export function canManageSpace(req, team) {
+  return managedSpaces(req).includes(String(team || "").toLowerCase());
+}
+
+export function requireAnyAdmin(req, res, next) {
+  if (!isSessionValid(req)) {
+    return res.status(401).json({ error: "Authentication required", code: "UNAUTHENTICATED", loginUrl: "/auth/login" });
+  }
+  if (!managedSpaces(req).length) {
+    return res.status(403).json({ error: "Administrator privileges required for this operation.", code: "FORBIDDEN_ADMIN_ONLY" });
+  }
+  return next();
+}
+
+export function requireSpaceAdmin(paramName = "team") {
+  return (req, res, next) => {
+    if (!isSessionValid(req)) {
+      return res.status(401).json({ error: "Authentication required", code: "UNAUTHENTICATED", loginUrl: "/auth/login" });
+    }
+    const team = String(req.params[paramName] || "").toLowerCase();
+    if (!canManageSpace(req, team)) {
+      return res.status(403).json({
+        error: `You are not an administrator of the ${team.toUpperCase()} module.`,
+        code: "FORBIDDEN_MODULE_ADMIN",
+      });
+    }
+    return next();
+  };
+}
+
 export function resolveSpaces(req) {
   if (!isSessionValid(req)) return [];
   if (isAdminSession(req)) return [...ALL_SPACES];
   const { teamAccess } = readDb();
   const configured = ALL_SPACES.some((team) => (teamAccess?.[team] || []).length > 0);
   if (!configured) return [...ALL_SPACES];
-  const email = String(req.session.user?.email || "").trim().toLowerCase();
-  const handle = email.split("@")[0];
-  return ALL_SPACES.filter((team) => {
-    const bucket = teamAccess?.[team] || [];
-    return bucket.includes(email) || (handle && bucket.includes(handle));
-  });
+  const managed = managedSpaces(req);
+  return ALL_SPACES.filter((team) => managed.includes(team) || matchesBucket(req, teamAccess?.[team] || []));
 }
 
 export function accessConfigured() {

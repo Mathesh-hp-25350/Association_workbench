@@ -67,7 +67,7 @@ function EmptyChartState({ message }) {
 }
 
 export default function DashboardPage() {
-  const { isAdmin, spaces } = useAuth();
+  const { isAdmin, spaces, managedSpaces } = useAuth();
   const { pushToast } = useToast();
   const navigate = useNavigate();
   const [trendMetric, setTrendMetric] = useState("Total"); // Total | Pending
@@ -97,7 +97,7 @@ export default function DashboardPage() {
   const handleRunAssociation = async () => {
     setRunning(true);
     try {
-      const res = await api.runAssociation(["native", "vmdr"], "snapshot");
+      const res = await api.runAssociation(isAdmin ? ["native", "vmdr"] : managedSpaces, "snapshot");
       setData(res.overview);
       pushToast({
         type: "success",
@@ -256,7 +256,7 @@ export default function DashboardPage() {
           >
             Open Workbench
           </button>
-          {isAdmin && (
+          {(isAdmin || managedSpaces.length > 0) && (
             <button
               type="button"
               className="aw-btn aw-btn-primary"

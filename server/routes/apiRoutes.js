@@ -19,12 +19,16 @@ import {
   readDb,
   updateAutoSync,
   updateRuntimeConfig,
+  updateSpaceAdmins,
   updateTeamAccess,
 } from "../database/store.js";
 import {
   accessConfigured,
   isAdminSession,
+  managedSpaces,
   requireAdmin,
+  requireAnyAdmin,
+  requireSpaceAdmin,
   requireAuth,
   resolveSpaces,
 } from "../middleware/auth.js";
@@ -87,18 +91,24 @@ router.get("/association/workspace/:team", async (req, res, next) => {
   }
 });
 
-router.post("/association/run", requireAdmin, async (req, res, next) => {
+router.post("/association/run", requireAnyAdmin, async (req, res, next) => {
   try {
-    const teams = Array.isArray(req.body?.teams) && req.body.teams.length
-      ? req.body.teams
+    // Module admins can only record snapshots for the modules they administer.
+    const managed = managedSpaces(req);
+    const requested = Array.isArray(req.body?.teams) && req.body.teams.length
+      ? req.body.teams.map((t) => String(t).toLowerCase())
       : ["native", "vmdr"];
+    const teams = requested.filter((t) => managed.includes(t));
+    if (!teams.length) {
+      return res.status(403).json({ error: "You are not an administrator of the requested module(s).", code: "FORBIDDEN_MODULE_ADMIN" });
+    }
     const actor = req.session.user?.email || req.session.user?.name || "admin";
     const runRecord = await runAssociationProcess({
       initiatedBy: actor,
       triggerType: req.body?.triggerType || "manual",
       teams,
     });
-    const overview = await getDashboardOverview();
+    const overview = await getDashboardOverview(resolveSpaces(req));
     res.json({ ok: true, run: runRecord, overview });
   } catch (err) {
     next(err);
@@ -121,7 +131,7 @@ router.get("/datasets/status", async (req, res, next) => {
   }
 });
 
-router.post("/datasets/upload/:team", requireAdmin, (req, res, next) => {
+router.post("/datasets/upload/:team", requireSpaceAdmin("team"), (req, res, next) => {
   upload.single("file")(req, res, async (uploadErr) => {
     if (uploadErr) {
       const code = uploadErr.code === "LIMIT_FILE_SIZE" ? 413 : uploadErr.statusCode || 400;
@@ -167,7 +177,7 @@ router.post("/datasets/upload/:team", requireAdmin, (req, res, next) => {
 });
 
 // Pull the current report straight from Zoho Creator (RMT) instead of uploading an exported CSV.
-router.post("/datasets/sync/:team", requireAdmin, async (req, res, next) => {
+router.post("/datasets/sync/:team", requireSpaceAdmin("team"), async (req, res, next) => {
   try {
     const team = String(req.params.team || "").toLowerCase();
     const actor = req.session.user?.email || req.session.user?.name || "admin";
@@ -282,9 +292,27 @@ router.get("/config", (_req, res) => {
   res.json({ config: db.runtimeConfig });
 });
 
-router.put("/config", requireAdmin, async (req, res, next) => {
+// A module admin may only change the settings of the modules they administer; everything else is kept as saved.
+function scopeConfigToSpaces(current, incoming, managed) {
+  const next = { ...current };
+  const take = (key) => {
+    if (incoming[key] !== undefined) next[key] = incoming[key];
+  };
+  if (managed.includes("native")) ["nativeDebuggerNames", "nativeAssigneeNames"].forEach(take);
+  if (managed.includes("vmdr")) ["vmdrDebuggerNames", "vmdrDeveloperGroups", "vmdrCurrentGroups"].forEach(take);
+  next.supportSplitRules = { ...(current.supportSplitRules || {}) };
+  for (const team of managed) {
+    if (incoming.supportSplitRules?.[team]) next.supportSplitRules[team] = incoming.supportSplitRules[team];
+  }
+  return next;
+}
+
+router.put("/config", requireAnyAdmin, async (req, res, next) => {
   try {
-    const incoming = req.body?.config || req.body || {};
+    const submitted = req.body?.config || req.body || {};
+    const incoming = isAdminSession(req)
+      ? submitted
+      : scopeConfigToSpaces(readDb().runtimeConfig, submitted, managedSpaces(req));
     const updated = await updateRuntimeConfig(incoming);
     invalidateDatasetCache();
     const actor = req.session.user?.email || req.session.user?.name || "admin";
@@ -364,14 +392,23 @@ router.get("/notifications", (req, res) => {
   res.json({ notifications: items });
 });
 
-router.get("/admin/access", requireAdmin, (_req, res) => {
+function scopeTeamLists(lists, managed) {
+  return Object.fromEntries(Object.entries(lists || {}).filter(([team]) => managed.includes(team)));
+}
+
+router.get("/admin/access", requireAnyAdmin, (req, res) => {
   const db = readDb();
-  res.json({ teamAccess: db.teamAccess, accessConfigured: accessConfigured() });
+  res.json({ teamAccess: scopeTeamLists(db.teamAccess, managedSpaces(req)), accessConfigured: accessConfigured() });
 });
 
-router.put("/admin/access", requireAdmin, async (req, res, next) => {
+router.put("/admin/access", requireAnyAdmin, async (req, res, next) => {
   try {
-    const incoming = req.body?.teamAccess || req.body || {};
+    const submitted = req.body?.teamAccess || req.body || {};
+    const managed = managedSpaces(req);
+    const incoming = { ...readDb().teamAccess };
+    for (const team of managed) {
+      if (Array.isArray(submitted[team])) incoming[team] = submitted[team];
+    }
     const updated = await updateTeamAccess(incoming);
     const actor = req.session.user?.email || req.session.user?.name || "admin";
     await appendAuditLog({
@@ -381,29 +418,58 @@ router.put("/admin/access", requireAdmin, async (req, res, next) => {
       status: "success",
       details: { vmdr: updated.vmdr.length, native: updated.native.length },
     });
-    res.json({ ok: true, teamAccess: updated, accessConfigured: accessConfigured() });
+    res.json({ ok: true, teamAccess: scopeTeamLists(updated, managed), accessConfigured: accessConfigured() });
   } catch (err) {
     next(err);
   }
 });
 
-router.get("/admin/overview", requireAdmin, async (_req, res, next) => {
+// Module admins per space. Only super admins (ADMIN_ZOHO_EMAILS / elevated) can read or change this.
+router.get("/admin/space-admins", requireAdmin, (_req, res) => {
+  res.json({ spaceAdmins: readDb().spaceAdmins });
+});
+
+router.put("/admin/space-admins", requireAdmin, async (req, res, next) => {
+  try {
+    const updated = await updateSpaceAdmins(req.body?.spaceAdmins || req.body || {});
+    const actor = req.session.user?.email || req.session.user?.name || "admin";
+    await appendAuditLog({
+      actor,
+      action: "SPACE_ADMINS_UPDATED",
+      target: "space_admins",
+      status: "success",
+      details: { vmdr: updated.vmdr, native: updated.native },
+    });
+    res.json({ ok: true, spaceAdmins: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/admin/overview", requireAnyAdmin, async (req, res, next) => {
   try {
     const db = readDb();
-    const datasets = await getDatasetStatusSummary();
+    const superAdmin = isAdminSession(req);
+    const managed = managedSpaces(req);
+    const datasets = Object.fromEntries(
+      Object.entries(await getDatasetStatusSummary()).filter(([team]) => managed.includes(team))
+    );
     const mem = process.memoryUsage();
     res.json({
       datasets,
-      uploadHistory: db.uploadHistory,
+      isSuperAdmin: superAdmin,
+      managedSpaces: managed,
+      uploadHistory: superAdmin ? db.uploadHistory : db.uploadHistory.filter((u) => managed.includes(u.team)),
       associationRuns: db.associationRuns.slice(0, 50),
-      auditLogs: db.auditLogs.slice(0, 100),
+      auditLogs: superAdmin ? db.auditLogs.slice(0, 100) : [],
       counts: {
         uploadHistory: db.uploadHistory.length,
         associationRuns: db.associationRuns.length,
-        auditLogs: db.auditLogs.length,
+        auditLogs: superAdmin ? db.auditLogs.length : 0,
       },
       config: db.runtimeConfig,
-      teamAccess: db.teamAccess,
+      teamAccess: scopeTeamLists(db.teamAccess, managed),
+      spaceAdmins: superAdmin ? db.spaceAdmins : undefined,
       accessConfigured: accessConfigured(),
       system: {
         status: "healthy",

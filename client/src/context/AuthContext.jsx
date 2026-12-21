@@ -219,6 +219,13 @@ export function AuthProvider({ children }) {
         : Array.isArray(authState.user?.spaces)
           ? authState.user.spaces
           : [],
+    // Spaces this user administers: super admins -> all, module admins -> only the spaces they were assigned.
+    managedSpaces:
+      authState.user?.role === "admin"
+        ? ["vmdr", "native"]
+        : Array.isArray(authState.user?.managedSpaces)
+          ? authState.user.managedSpaces
+          : [],
     refreshSession,
     initiateZohoLogin,
     logout,

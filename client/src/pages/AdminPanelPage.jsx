@@ -29,7 +29,11 @@ import { useToast } from "../context/ToastContext";
 import { api } from "../services/api";
 
 export default function AdminPanelPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin: isSuper, managedSpaces } = useAuth();
+  // Super admins manage everything; module admins manage only the modules they were assigned.
+  const isAdmin = isSuper || managedSpaces.length > 0;
+  const managedKey = managedSpaces.join(",");
+  const manages = (team) => managedKey.split(",").includes(team);
   const { pushToast } = useToast();
 
   const [overview, setOverview] = useState(null);
@@ -43,8 +47,10 @@ export default function AdminPanelPage() {
   const [savingAccess, setSavingAccess] = useState(false);
   const [autoSync, setAutoSync] = useState(null);
   const [savingAutoSync, setSavingAutoSync] = useState(false);
+  const [spaceAdmins, setSpaceAdmins] = useState(null);
+  const [savingSpaceAdmins, setSavingSpaceAdmins] = useState(false);
   const [savingGroups, setSavingGroups] = useState(false);
-  const [supportTeam, setSupportTeam] = useState("vmdr");
+  const [supportTeam, setSupportTeam] = useState(managedSpaces.includes("vmdr") ? "vmdr" : "native");
   const [supportMonths, setSupportMonths] = useState({ native: [], vmdr: [] });
 
   const [editableConfig, setEditableConfig] = useState(null);
@@ -79,7 +85,10 @@ export default function AdminPanelPage() {
   const loadSupportMonths = useCallback(async () => {
     if (!isAdmin) return;
     try {
-      const [native, vmdr] = await Promise.all([api.getWorkspace("native"), api.getWorkspace("vmdr")]);
+      const [native, vmdr] = await Promise.all([
+        manages("native") ? api.getWorkspace("native") : null,
+        manages("vmdr") ? api.getWorkspace("vmdr") : null,
+      ]);
       const monthsOf = (ws) => [
         ...new Set((ws?.tickets || []).filter((t) => t.__isPending).map((t) => monthKey(t.created_at))),
       ];
@@ -87,7 +96,7 @@ export default function AdminPanelPage() {
     } catch {
       // Calendar still works for months that already have rules
     }
-  }, [isAdmin]);
+  }, [isAdmin, managedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadSupportMonths();
@@ -103,9 +112,23 @@ export default function AdminPanelPage() {
   };
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isSuper) return;
     api.getAutoSync().then((res) => setAutoSync(res.autoSync)).catch(() => {});
-  }, [isAdmin]);
+    api.getSpaceAdmins().then((res) => setSpaceAdmins(res.spaceAdmins)).catch(() => {});
+  }, [isSuper]);
+
+  const handleSaveSpaceAdmins = async (next) => {
+    setSavingSpaceAdmins(true);
+    try {
+      const res = await api.saveSpaceAdmins(next);
+      setSpaceAdmins(res.spaceAdmins);
+      pushToast({ type: "success", title: "Module Admins Saved", message: "The listed people can now manage only their assigned modules." });
+    } catch (err) {
+      pushToast({ type: "error", title: "Module Admins Not Saved", message: err.message });
+    } finally {
+      setSavingSpaceAdmins(false);
+    }
+  };
 
   const handleSaveAutoSync = async (settings) => {
     setSavingAutoSync(true);
@@ -162,7 +185,7 @@ export default function AdminPanelPage() {
   const handleRunAssociation = async () => {
     setRunning(true);
     try {
-      const res = await api.runAssociation(["native", "vmdr"], "snapshot");
+      const res = await api.runAssociation(managedSpaces, "snapshot");
       pushToast({
         type: "success",
         title: "Snapshot Recorded",
@@ -386,29 +409,48 @@ export default function AdminPanelPage() {
 
       {/* Admin CSV Uploaders */}
       <div className="charts-grid-2">
-        <CsvUploadCard
-          team="native"
-          title="Native CSV Upload"
-          expectedFilename="native.csv"
-          datasetStatus={datasets.native}
-          isAdmin={isAdmin}
-          onUploadSuccess={loadAdminOverview}
-        />
-        <CsvUploadCard
-          team="vmdr"
-          title="VMDR CSV Upload"
-          expectedFilename="vmdr.csv"
-          datasetStatus={datasets.vmdr}
-          isAdmin={isAdmin}
-          onUploadSuccess={loadAdminOverview}
-        />
+        {manages("native") && (
+          <CsvUploadCard
+            team="native"
+            title="Native CSV Upload"
+            expectedFilename="native.csv"
+            datasetStatus={datasets.native}
+            isAdmin
+            onUploadSuccess={loadAdminOverview}
+          />
+        )}
+        {manages("vmdr") && (
+          <CsvUploadCard
+            team="vmdr"
+            title="VMDR CSV Upload"
+            expectedFilename="vmdr.csv"
+            datasetStatus={datasets.vmdr}
+            isAdmin
+            onUploadSuccess={loadAdminOverview}
+          />
+        )}
       </div>
 
-      <AutoSyncCard autoSync={autoSync} saving={savingAutoSync} onSave={handleSaveAutoSync} />
+      {isSuper && <AutoSyncCard autoSync={autoSync} saving={savingAutoSync} onSave={handleSaveAutoSync} />}
+
+      {/* Super admin only: who administers each module */}
+      {isSuper && (
+        <SpaceAccessCard
+          teamAccess={spaceAdmins}
+          accessConfigured
+          saving={savingSpaceAdmins}
+          onSave={handleSaveSpaceAdmins}
+          title="Module Admins"
+          saveLabel="Save Module Admins"
+          adminList
+          description="Choose who administers each module. A module admin can upload/sync data, run snapshots, edit rosters, groups, support split and the user list of THEIR module only. They cannot touch other modules, automatic sync, history/log clearing or this list. Use the Zoho email or user-name. Super admins (ADMIN_ZOHO_EMAILS) always manage everything."
+        />
+      )}
 
       {/* Space access buckets */}
       <SpaceAccessCard
         teamAccess={overview?.teamAccess}
+        visibleSpaces={managedSpaces}
         accessConfigured={Boolean(overview?.accessConfigured)}
         saving={savingAccess}
         onSave={handleSaveAccess}
@@ -432,10 +474,10 @@ export default function AdminPanelPage() {
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
             {[
-              { title: "Native Debugger Names", field: "nativeDebuggerNames", inputKey: "nativeDbg" },
-              { title: "Native Developer Names", field: "nativeAssigneeNames", inputKey: "nativeDev" },
-              { title: "VMDR Debugger Names", field: "vmdrDebuggerNames", inputKey: "vmdrDbg" },
-            ].map((section) => (
+              { title: "Native Debugger Names", field: "nativeDebuggerNames", inputKey: "nativeDbg", space: "native" },
+              { title: "Native Developer Names", field: "nativeAssigneeNames", inputKey: "nativeDev", space: "native" },
+              { title: "VMDR Debugger Names", field: "vmdrDebuggerNames", inputKey: "vmdrDbg", space: "vmdr" },
+            ].filter((section) => manages(section.space)).map((section) => (
               <div
                 key={section.field}
                 style={{
@@ -490,7 +532,7 @@ export default function AdminPanelPage() {
       )}
 
       {/* VMDR developer grouping (Patch / Vulnerability) */}
-      {editableConfig && (
+      {editableConfig && manages("vmdr") && (
         <VmdrGroupsCard
           groups={overview?.config?.vmdrCurrentGroups || []}
           saving={savingGroups}
@@ -510,7 +552,7 @@ export default function AdminPanelPage() {
               </div>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
-              {["vmdr", "native"].map((t) => (
+              {["vmdr", "native"].filter(manages).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -539,8 +581,8 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      {/* History & Log Maintenance */}
-      <GlassCard style={{ padding: 20, display: "grid", gap: 14 }}>
+      {/* History & Log Maintenance (super admin only) */}
+      {isSuper && <GlassCard style={{ padding: 20, display: "grid", gap: 14 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div>
             <h3 style={{ margin: 0, fontSize: "1rem" }}>History & Log Maintenance</h3>
@@ -591,10 +633,10 @@ export default function AdminPanelPage() {
             );
           })}
         </div>
-      </GlassCard>
+      </GlassCard>}
 
-      {/* Administrative Audit Log */}
-      <GlassCard style={{ padding: 20 }}>
+      {/* Administrative Audit Log (super admin only) */}
+      {isSuper && <GlassCard style={{ padding: 20 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, gap: 10 }}>
           <h3 style={{ margin: 0, fontSize: "0.98rem" }}>Security & Administrative Audit Log</h3>
           <span className="aw-badge aw-badge-slate aw-mono">{counts.auditLogs} Entries</span>
@@ -631,7 +673,7 @@ export default function AdminPanelPage() {
             </table>
           </div>
         )}
-      </GlassCard>
+      </GlassCard>}
     </motion.div>
   );
 }

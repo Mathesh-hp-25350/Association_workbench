@@ -13,7 +13,17 @@ const clean = (value) => String(value || "").trim().toLowerCase();
  * Admin-managed buckets: people listed under VMDR see the VMDR space, under Native the Native space,
  * under both they get both (switchable). Entries are Zoho emails or email user-names (e.g. "mathesh.hp").
  */
-export default function SpaceAccessCard({ teamAccess, accessConfigured, saving, onSave }) {
+export default function SpaceAccessCard({
+  teamAccess,
+  accessConfigured,
+  saving,
+  onSave,
+  visibleSpaces = ["vmdr", "native"],
+  title = "Space Access",
+  saveLabel = "Save Access",
+  description = null,
+  adminList = false,
+}) {
   const [draft, setDraft] = useState({ vmdr: [], native: [] });
   const [inputs, setInputs] = useState({ vmdr: "", native: "" });
 
@@ -43,21 +53,25 @@ export default function SpaceAccessCard({ teamAccess, accessConfigured, saving, 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div>
           <h3 style={{ margin: 0, fontSize: "1rem", display: "flex", alignItems: "center", gap: 8 }}>
-            <Users size={17} color="#38bdf8" /> Space Access
+            <Users size={17} color="#38bdf8" /> {title}
           </h3>
           <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", maxWidth: 640, lineHeight: 1.5 }}>
-            Add people to the VMDR and/or Native bucket. A user sees only the space tab(s) they are listed in;
-            someone in both gets both spaces and can switch between them. Use the Zoho email or its user-name
-            (e.g. <span className="aw-mono">mathesh.hp</span>). Administrators always see both.
+            {description || (
+              <>
+                Add people to the VMDR and/or Native bucket. A user sees only the space tab(s) they are listed in;
+                someone in both gets both spaces and can switch between them. Use the Zoho email or its user-name
+                (e.g. <span className="aw-mono">mathesh.hp</span>). Administrators always see both.
+              </>
+            )}
           </div>
         </div>
         <button type="button" className="aw-btn aw-btn-primary" onClick={() => onSave(draft)} disabled={saving || !dirty}>
           <Save size={15} />
-          {saving ? "Saving..." : "Save Access"}
+          {saving ? "Saving..." : saveLabel}
         </button>
       </div>
 
-      {!accessConfigured && !dirty && (
+      {!adminList && !accessConfigured && !dirty && (
         <div
           style={{
             padding: "10px 14px",
@@ -74,7 +88,7 @@ export default function SpaceAccessCard({ teamAccess, accessConfigured, saving, 
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
-        {SPACES.map(({ key, title, icon: Icon, accent }) => (
+        {SPACES.filter((s) => visibleSpaces.includes(s.key)).map(({ key, title, icon: Icon, accent }) => (
           <div
             key={key}
             style={{
@@ -89,7 +103,7 @@ export default function SpaceAccessCard({ teamAccess, accessConfigured, saving, 
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ fontSize: "0.86rem", fontWeight: 700, display: "flex", alignItems: "center", gap: 7 }}>
-                <Icon size={15} color={accent} /> {title}
+                <Icon size={15} color={accent} /> {title}{adminList ? " Admins" : ""}
               </div>
               <span className="aw-badge aw-badge-slate aw-mono">{draft[key].length}</span>
             </div>
@@ -127,7 +141,7 @@ export default function SpaceAccessCard({ teamAccess, accessConfigured, saving, 
         ))}
       </div>
 
-      {bothSpaces.length > 0 && (
+      {!adminList && bothSpaces.length > 0 && (
         <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
           Both spaces (switchable): <span className="aw-mono">{bothSpaces.join(", ")}</span>
         </div>

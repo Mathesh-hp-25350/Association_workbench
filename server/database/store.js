@@ -54,6 +54,7 @@ function emptyDb() {
     autoSync: { ...DEFAULT_AUTO_SYNC },
     runtimeConfig: buildNormalizedConfig(DEFAULT_SHARED_CONFIG),
     teamAccess: { vmdr: [], native: [] },
+    spaceAdmins: { vmdr: [], native: [] },
     uploadHistory: [],
     associationRuns: [],
     auditLogs: [],
@@ -220,6 +221,7 @@ export async function initStore() {
   settings.rows.forEach(({ key, value }) => {
     if (key === "runtime_config") db.runtimeConfig = buildNormalizedConfig(value);
     if (key === "team_access") db.teamAccess = normalizeTeamAccess(value);
+    if (key === "space_admins") db.spaceAdmins = normalizeTeamAccess(value);
     if (key === "auto_sync") db.autoSync = normalizeAutoSync(value);
   });
   if (!settings.rows.some((r) => r.key === "runtime_config")) await saveSetting("runtime_config", db.runtimeConfig);
@@ -301,6 +303,13 @@ export async function updateAutoSync(next) {
   const normalized = normalizeAutoSync(next);
   await saveSetting("auto_sync", normalized);
   readDb().autoSync = normalized;
+  return normalized;
+}
+
+export async function updateSpaceAdmins(next) {
+  const normalized = normalizeTeamAccess(next);
+  await saveSetting("space_admins", normalized);
+  readDb().spaceAdmins = normalized;
   return normalized;
 }
 

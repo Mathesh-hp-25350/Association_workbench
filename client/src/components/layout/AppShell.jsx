@@ -58,7 +58,7 @@ const ROUTE_TITLES = {
 };
 
 export default function AppShell({ children }) {
-  const { user, isAdmin, spaces, logout, revokeAdmin } = useAuth();
+  const { user, isAdmin, spaces, managedSpaces, logout, revokeAdmin } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { pushToast } = useToast();
   const location = useLocation();
@@ -87,10 +87,10 @@ export default function AppShell({ children }) {
   const visibleNavItems = useMemo(
     () =>
       NAV_ITEMS.filter(
-        (item) => (!item.adminOnly || isAdmin) && (!item.space || spaces.includes(item.space)) &&
+        (item) => (!item.adminOnly || isAdmin || managedSpaces.length > 0) && (!item.space || spaces.includes(item.space)) &&
           (!item.needsSpace || spaces.length > 0)
       ),
-    [isAdmin, spaces]
+    [isAdmin, spaces, managedSpaces]
   );
 
   const routeInfo = ROUTE_TITLES[location.pathname] || {

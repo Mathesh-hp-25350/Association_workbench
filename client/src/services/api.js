@@ -86,6 +86,12 @@ export const api = {
       body: JSON.stringify({ config }),
     }),
 
+  getSpaceAdmins: () => request("/api/admin/space-admins"),
+  saveSpaceAdmins: (spaceAdmins) =>
+    request("/api/admin/space-admins", {
+      method: "PUT",
+      body: JSON.stringify({ spaceAdmins }),
+    }),
   getAutoSync: () => request("/api/admin/auto-sync"),
   saveAutoSync: (settings) =>
     request("/api/admin/auto-sync", {

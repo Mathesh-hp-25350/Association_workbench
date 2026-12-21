@@ -164,3 +164,14 @@ Admin Panel → **Automatic Sync** lets an admin run "Sync now" on a schedule: e
 - The admin must have signed in with a refresh token. If saving says no refresh token is available, sign out, sign in again, then save.
 - The scheduler runs inside the app process, so syncs only happen while the service is running.
 - After `git pull`, run `restart-service.bat -Rebuild`.
+
+## Module admins (per-space administrators)
+
+Two admin levels:
+
+- **Super admin** — emails in `ADMIN_ZOHO_EMAILS` (or password elevation). Manages everything: all modules, automatic sync, history/log clearing, and *who administers each module*.
+- **Module admin** — assigned in Admin Panel → **Module Admins** (VMDR list, Native list). Can upload/sync data, run snapshots, edit rosters, VMDR groups, support split and the user-access list **only for their module(s)**. They cannot touch other modules, automatic sync, log clearing or the module-admin lists. Module admins automatically get access to their module's space.
+
+Entries are Zoho emails or user-names (e.g. `thamarai.priya`). The rules are enforced on the server, not just hidden in the UI.
+
+Adding another module (e.g. Endpoint Security) needs the module itself first (its own dataset, space page and rules); once it exists, add its key to `ALL_SPACES` in `server/middleware/auth.js` and the per-space lists, and it gets its own admin list the same way.

@@ -20,7 +20,8 @@ function formatBytes(bytes) {
 }
 
 export default function DataManagementPage() {
-  const { isAdmin, spaces } = useAuth();
+  const { isAdmin, spaces, managedSpaces } = useAuth();
+  const anyAdmin = isAdmin || managedSpaces.length > 0;
   const { pushToast } = useToast();
   const navigate = useNavigate();
 
@@ -46,13 +47,13 @@ export default function DataManagementPage() {
   }, [loadStatus]);
 
   const handleRunAssociation = async () => {
-    if (!isAdmin) {
+    if (!anyAdmin) {
       setElevateOpen(true);
       return;
     }
     setRunning(true);
     try {
-      const res = await api.runAssociation(["native", "vmdr"], "snapshot");
+      const res = await api.runAssociation(isAdmin ? ["native", "vmdr"] : managedSpaces, "snapshot");
       pushToast({
         type: "success",
         title: "Snapshot Recorded",
@@ -92,7 +93,7 @@ export default function DataManagementPage() {
         </div>
 
         <div style={{ display: "flex", gap: 10 }}>
-          {!isAdmin && (
+          {!anyAdmin && (
             <button type="button" className="aw-btn aw-btn-secondary" onClick={() => setElevateOpen(true)}>
               <Shield size={15} />
               Unlock Admin Upload
@@ -150,7 +151,7 @@ export default function DataManagementPage() {
           title="Native Team Dataset"
           expectedFilename="native.csv"
           datasetStatus={datasets.native}
-          isAdmin={isAdmin}
+          isAdmin={managedSpaces.includes("native")}
           onUploadSuccess={loadStatus}
           onRequestAdmin={() => setElevateOpen(true)}
         />}
@@ -159,7 +160,7 @@ export default function DataManagementPage() {
           title="VMDR Team Dataset"
           expectedFilename="vmdr.csv"
           datasetStatus={datasets.vmdr}
-          isAdmin={isAdmin}
+          isAdmin={managedSpaces.includes("vmdr")}
           onUploadSuccess={loadStatus}
           onRequestAdmin={() => setElevateOpen(true)}
         />}
