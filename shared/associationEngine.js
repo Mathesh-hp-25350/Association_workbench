@@ -705,14 +705,30 @@ export function normalizeTicketWithReason(raw) {
     modulelastupdatedby_empmail: pickField(raw, "modulelastupdatedby_empmail"),
     modulelastupdatedtime: pickField(raw, "modulelastupdatedtime"),
     ticket_subject: raw.ticketsubject || "",
-    ai_summary: raw.ai_summary || "",
-    problem_description: raw.problemdescription || raw.problem_description || "",
+    // Creator API names differ from the CSV export (e.g. SupTktZCID.AI_Summary), so match by meaning, not exact name
+    ai_summary: raw.ai_summary || findRawText(raw, /ai_?summary|^summary$/, /is_ai|generated|flag/),
+    problem_description:
+      raw.problemdescription || raw.problem_description || findRawText(raw, /problem_?desc/, /feature|one_?line/),
+    customer_description: raw.customer_description || findRawText(raw, /customer_?desc/),
+    developer_description: findRawText(raw, /developer_?desc/),
+    one_line_summary: findRawText(raw, /one_?line/),
+    ai_suggested_issue: findRawText(raw, /ai_?suggested/, /is_new|entry|added/),
     department: raw.department || "",
     os_platform: raw.osplatform || "",
     associated_time: raw.associatedtime || "",
     association_type: raw.association_type || "",
   };
   return { rowNumber, ticketId, ticket, reason: "" };
+}
+
+/** First non-empty raw value whose normalized column name matches `include` (and not `exclude`). */
+function findRawText(raw, include, exclude = null) {
+  for (const [key, value] of Object.entries(raw || {})) {
+    if (!include.test(key) || (exclude && exclude.test(key))) continue;
+    const text = String(unwrapJsonCell(value) ?? "").trim();
+    if (text && text !== "null" && text !== "undefined") return text;
+  }
+  return "";
 }
 
 export function normalizeTicket(raw) {

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { drawerPanel, modalBackdrop } from "../../animations/variants";
 import StatusBadge from "../common/StatusBadge";
+import TicketNarrative from "./TicketNarrative";
 import { buildAssociateUrl } from "../../utils/associationLink";
 
 export default function TicketDetailDrawer({ ticket, team, onClose }) {
@@ -224,31 +225,8 @@ export default function TicketDetailDrawer({ ticket, team, onClose }) {
                 )}
               </div>
 
-              {/* Problem Description / AI Summary */}
-              {(ticket.problem_description || ticket.ai_summary) && (
-                <div className="glass-card" style={{ padding: 14, display: "grid", gap: 10 }}>
-                  {ticket.problem_description && (
-                    <div>
-                      <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", fontWeight: 600, marginBottom: 4 }}>
-                        Problem Description
-                      </div>
-                      <div style={{ fontSize: "0.83rem", color: "var(--text-primary)", lineHeight: 1.55 }}>
-                        {ticket.problem_description}
-                      </div>
-                    </div>
-                  )}
-                  {ticket.ai_summary && (
-                    <div>
-                      <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", fontWeight: 600, marginBottom: 4 }}>
-                        AI Summary
-                      </div>
-                      <div style={{ fontSize: "0.81rem", color: "var(--text-secondary)", whiteSpace: "pre-line", lineHeight: 1.55 }}>
-                        {ticket.ai_summary}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+              {/* Problem description, AI summary, customer / developer notes */}
+              <TicketNarrative ticket={ticket} />
             </div>
 
             {/* Footer */}

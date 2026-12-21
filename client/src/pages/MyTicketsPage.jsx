@@ -8,6 +8,7 @@ import { TableSkeleton } from "../components/common/SkeletonLoader";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api } from "../services/api";
+import TicketNarrative from "../components/association/TicketNarrative";
 import { buildAssociateUrl } from "../utils/associationLink";
 
 const TEAM_LABEL = { vmdr: "VMDR", native: "Native", endpoint: "Endpoint" };
@@ -219,16 +220,7 @@ export default function MyTicketsPage() {
                           <td />
                           <td colSpan={7}>
                             <div style={{ display: "grid", gap: 10, padding: "6px 0 10px", fontSize: "0.84rem", lineHeight: 1.6 }}>
-                              <div>
-                                <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--text-muted)" }}>PROBLEM DESCRIPTION</div>
-                                <div style={{ whiteSpace: "pre-wrap" }}>{ticket.problem_description || "Not provided."}</div>
-                              </div>
-                              {ticket.ai_summary && (
-                                <div>
-                                  <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--text-muted)" }}>AI SUMMARY</div>
-                                  <div style={{ whiteSpace: "pre-wrap" }}>{ticket.ai_summary}</div>
-                                </div>
-                              )}
+                              <TicketNarrative ticket={ticket} compact />
                               <div className="aw-mono" style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>
                                 Developers: {(ticket.developers || []).join(", ") || "-"} · Status: {ticket.support_ticket_status || ticket.status || "-"} · Dept: {ticket.department || "-"}
                               </div>
