@@ -1,4 +1,5 @@
 import ScrollArea from "../common/ScrollArea";
+import { useHoverAssociate } from "./HoverAssociate";
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -36,6 +37,7 @@ export default function DrilldownModal({
   onExportCsv,
   onExportTxt,
 }) {
+  const hover = useHoverAssociate();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ key: "created_at", dir: "desc" });
   const [page, setPage] = useState(1);
@@ -377,6 +379,7 @@ export default function DrilldownModal({
                           transition={{ duration: 0.16, delay: Math.min(0.2, i * 0.012) }}
                           onClick={() => onSelectTicket(ticket)}
                           style={{ cursor: "pointer" }}
+                          {...hover.bind(ticket)}
                         >
                           <td>
                             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -388,20 +391,6 @@ export default function DrilldownModal({
                                 <StatusBadge status={ticket.__category} label={ticket.__category} />
                               )}
                             </div>
-                              {ticket.__isPending && (
-                                <a
-                                  className="aw-btn aw-btn-primary"
-                                  href={buildAssociateUrl(ticket)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  title="Open the pre-filled Associate form in Zoho Creator"
-                                  style={{ marginTop: 6, padding: "4px 10px", fontSize: "0.74rem", textDecoration: "none", width: "100%" }}
-                                >
-                                  <Link2 size={13} />
-                                  Associate
-                                </a>
-                              )}
                           </td>
                           {visibleCols.map((col) => {
                             const val = displayValue(ticket, col);
@@ -437,6 +426,8 @@ export default function DrilldownModal({
                 </table>
               </div>
             </ScrollArea>
+
+            {hover.popup}
 
             {/* Footer Pagination */}
             <div

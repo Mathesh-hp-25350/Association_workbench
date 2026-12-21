@@ -1,4 +1,4 @@
-import { buildAssociateUrl } from "../utils/associationLink";
+import { useHoverAssociate } from "../components/association/HoverAssociate";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -99,6 +99,7 @@ export default function AssociationWorkbenchPage({ team }) {
   const { pushToast } = useToast();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const hover = useHoverAssociate();
 
   const ticketQueryParam = searchParams.get("ticket") || "";
 
@@ -800,6 +801,9 @@ export default function AssociationWorkbenchPage({ team }) {
                               style={{
                                 position: "relative",
                                 display: "grid",
+                                gridTemplateColumns: "minmax(0, 1fr)",
+                                minWidth: 0,
+                                overflow: "hidden",
                                 gap: 12,
                                 padding: "14px 14px 12px",
                                 borderRadius: 14,
@@ -811,7 +815,7 @@ export default function AssociationWorkbenchPage({ team }) {
                                 transition: "background 0.18s ease, border-color 0.18s ease",
                               }}
                             >
-                              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                                 <div
                                   style={{
                                     flexShrink: 0,
@@ -851,7 +855,7 @@ export default function AssociationWorkbenchPage({ team }) {
                                   </div>
                                 </div>
                                 {idx < 3 && (
-                                  <span className="aw-badge aw-badge-amber" style={{ padding: "2px 7px" }}>
+                                  <span className="aw-badge aw-badge-amber" style={{ padding: "2px 7px", flexShrink: 0 }}>
                                     #{idx + 1}
                                   </span>
                                 )}
@@ -1246,6 +1250,7 @@ export default function AssociationWorkbenchPage({ team }) {
                       key={`${ticket.ticket_id}-${i}`}
                       onClick={() => setSelectedTicket(ticket)}
                       style={{ cursor: "pointer" }}
+                      {...hover.bind(ticket)}
                     >
                       <td>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -1257,20 +1262,6 @@ export default function AssociationWorkbenchPage({ team }) {
                             <StatusBadge status={ticket.__category} label={ticket.__category} />
                           )}
                         </div>
-                              {ticket.__isPending && (
-                                <a
-                                  className="aw-btn aw-btn-primary"
-                                  href={buildAssociateUrl(ticket)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  title="Open the pre-filled Associate form in Zoho Creator"
-                                  style={{ marginTop: 6, padding: "4px 10px", fontSize: "0.74rem", textDecoration: "none", width: "100%" }}
-                                >
-                                  <Link2 size={13} />
-                                  Associate
-                                </a>
-                              )}
                       </td>
                       <td className="aw-mono" style={{ fontSize: "0.78rem", color: "var(--accent-cyan)" }}>
                         {ticket.__canonicalAssignee || ticket.__assignedTo || ticket.association_id || "unassigned"}
@@ -1308,6 +1299,8 @@ export default function AssociationWorkbenchPage({ team }) {
               </tbody>
             </table>
           </div>
+
+          {hover.popup}
 
           {/* Pagination */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
