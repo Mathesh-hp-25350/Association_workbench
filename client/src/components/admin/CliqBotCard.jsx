@@ -25,7 +25,7 @@ function TeamCliq({ team, cfg, busy, onSave, onPreview, onSendNow }) {
     setDays(cfg.days?.length ? cfg.days : [1, 2, 3, 4, 5]);
     setTimes(cfg.times?.length ? cfg.times : ["10:00"]);
     setMonths(cfg.months || 6);
-    setBotName(cfg.botName || DEFAULT_BOT[team] || "Association Bot");
+    setBotName(!cfg.botName || cfg.botName === "Association Bot" ? DEFAULT_BOT[team] || "Association Bot" : cfg.botName);
     setRich(cfg.rich !== false);
   }, [cfg]);
 

@@ -109,7 +109,8 @@ const DEFAULT_BOT_NAME = { vmdr: "VMDR Bot", native: "Native Bot", endpoint: "En
 const MAX_TABLE_ROWS = 40;
 
 function botIdentity(cfg = {}, team = "") {
-  const name = String(cfg.botName || DEFAULT_BOT_NAME[team] || "Association Bot").trim().slice(0, 40);
+  const saved = String(cfg.botName || "").trim() === "Association Bot" ? "" : cfg.botName; // old default saved earlier
+  const name = String(saved || DEFAULT_BOT_NAME[team] || "Association Bot").trim().slice(0, 40);
   const bot = { name };
   if (/^https:\/\//i.test(BOT_IMAGE)) bot.image = BOT_IMAGE;
   return bot;
