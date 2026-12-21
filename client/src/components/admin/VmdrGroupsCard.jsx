@@ -12,7 +12,7 @@ const parseNames = (raw) =>
  * Developer grouping for the VMDR team (Patch / Vulnerability). Each group maps a list of developers to the
  * assignee who owns their tickets. These apply to tickets created from November 2026 onward.
  */
-export default function VmdrGroupsCard({ groups, saving, onSave }) {
+export default function VmdrGroupsCard({ groups, debuggerNames = [], saving, onSave }) {
   const [draft, setDraft] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({ label: "", assignee: "", developers: "", section: "Patch" });
@@ -22,6 +22,43 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
     setDraft((groups || []).map((g) => ({ ...g })));
     setEditingId(null);
   }, [groups]);
+
+  const [dirSearch, setDirSearch] = useState("");
+  const [quick, setQuick] = useState({ names: "", groupId: "" });
+
+  // Flat directory: every developer with the group that owns their tickets
+  const directory = draft
+    .flatMap((g) => g.developers.map((name) => ({ name, group: g })))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const groupCount = {};
+  directory.forEach((d) => {
+    groupCount[d.name] = (groupCount[d.name] || 0) + 1;
+  });
+  const debuggerSet = new Set((debuggerNames || []).map(normalizeName));
+  const shownDirectory = directory.filter(
+    (d) => !dirSearch || `${d.name} ${d.group.label} ${d.group.assignee}`.toLowerCase().includes(dirSearch.toLowerCase())
+  );
+
+  const quickAdd = () => {
+    const names = parseNames(quick.names);
+    const groupId = quick.groupId || draft[0]?.id;
+    if (!names.length || !groupId) return;
+    setDraft((prev) =>
+      prev.map((g) => (g.id === groupId ? { ...g, developers: [...new Set([...g.developers, ...names])] } : g))
+    );
+    setQuick((p) => ({ ...p, names: "" }));
+  };
+
+  const moveDeveloper = (name, fromId, toId) => {
+    if (fromId === toId) return;
+    setDraft((prev) =>
+      prev.map((g) => {
+        if (g.id === fromId) return { ...g, developers: g.developers.filter((d) => d !== name) };
+        if (g.id === toId) return { ...g, developers: [...new Set([...g.developers, name])] };
+        return g;
+      })
+    );
+  };
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(groups || []);
 
@@ -179,6 +216,72 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
           </div>
         );
       })}
+
+      {/* Developer directory: who is a VMDR developer and which group (assignee) owns their tickets */}
+      <div style={{ display: "grid", gap: 10, paddingTop: 12, borderTop: "1px solid var(--border-subtle)" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ fontSize: "0.9rem", fontWeight: 700 }}>
+            VMDR Developer Names <span className="aw-badge aw-badge-slate aw-mono">{Object.keys(groupCount).length}</span>
+          </div>
+          <input className="aw-input" style={{ maxWidth: 240 }} placeholder="Search developer / group..." value={dirSearch} onChange={(e) => setDirSearch(e.target.value)} />
+        </div>
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)" }}>Add developer(s):</span>
+          <input
+            className="aw-input"
+            style={{ flex: "2 1 220px" }}
+            placeholder="dev1, dev2 (user-names)"
+            value={quick.names}
+            onChange={(e) => setQuick((p) => ({ ...p, names: e.target.value }))}
+            onKeyDown={(e) => e.key === "Enter" && quickAdd()}
+          />
+          <select className="aw-select" style={{ flex: "1 1 220px", maxWidth: 300 }} value={quick.groupId || draft[0]?.id || ""} onChange={(e) => setQuick((p) => ({ ...p, groupId: e.target.value }))}>
+            {draft.map((g) => (
+              <option key={g.id} value={g.id}>{g.section} - {g.label} (owner: {g.assignee})</option>
+            ))}
+          </select>
+          <button type="button" className="aw-btn aw-btn-secondary" onClick={quickAdd}><Plus size={14} /> Add to group</button>
+        </div>
+
+        <div className="aw-table-wrap" style={{ maxHeight: 320, overflowY: "auto" }}>
+          <table className="aw-table">
+            <thead>
+              <tr><th>Developer</th><th>Group (ticket owner)</th><th>Notes</th><th /></tr>
+            </thead>
+            <tbody>
+              {shownDirectory.map(({ name, group }) => (
+                <tr key={`${group.id}-${name}`}>
+                  <td className="aw-mono">{name}</td>
+                  <td>
+                    <select className="aw-select" value={group.id} onChange={(e) => moveDeveloper(name, group.id, e.target.value)}>
+                      {draft.map((g) => (
+                        <option key={g.id} value={g.id}>{g.section} - {g.label} ({g.assignee})</option>
+                      ))}
+                    </select>
+                  </td>
+                  <td style={{ fontSize: "0.74rem" }}>
+                    {groupCount[name] > 1 && <span className="aw-badge aw-badge-amber">In {groupCount[name]} groups - first one wins</span>}{" "}
+                    {debuggerSet.has(name) && <span className="aw-badge aw-badge-rose">Also a VMDR debugger - debugger rule applies first</span>}
+                  </td>
+                  <td style={{ textAlign: "right" }}>
+                    <button type="button" className="aw-btn aw-btn-ghost" title="Remove from group" style={{ color: "var(--accent-rose)" }} onClick={() => removeDeveloper(group.id, name)}>
+                      <Trash2 size={13} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {shownDirectory.length === 0 && (
+                <tr><td colSpan={4} style={{ color: "var(--text-muted)" }}>No developers match.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>
+          A ticket whose Developers column contains one of these names goes to that group's owner. Names not listed here (and not
+          VMDR debuggers) fall to the monthly Support split. Remember to click Save Groups.
+        </div>
+      </div>
 
       <div
         style={{

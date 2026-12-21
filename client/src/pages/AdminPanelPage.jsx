@@ -466,6 +466,7 @@ export default function AdminPanelPage() {
       {editableConfig && (
         <VmdrGroupsCard
           groups={overview?.config?.vmdrCurrentGroups || []}
+          debuggerNames={overview?.config?.vmdrDebuggerNames || []}
           saving={savingGroups}
           onSave={handleSaveGroups}
         />
