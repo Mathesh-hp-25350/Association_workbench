@@ -723,10 +723,15 @@ h4 {
 
 /* ---------- Login card gentle float ---------- */
 @keyframes aw-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+  0%   { transform: translateY(0) rotate(-0.5deg); }
+  50%  { transform: translateY(-18px) rotate(0.6deg); }
+  100% { transform: translateY(0) rotate(-0.5deg); }
 }
-.aw-float { animation: aw-float 6s ease-in-out infinite; will-change: transform; }
+@keyframes aw-float-glow {
+  0%, 100% { filter: drop-shadow(0 22px 26px rgba(0,0,0,0.38)); }
+  50% { filter: drop-shadow(0 46px 38px rgba(0,0,0,0.22)); }
+}
+.aw-float { animation: aw-float 4.8s ease-in-out infinite, aw-float-glow 4.8s ease-in-out infinite; will-change: transform, filter; }
 @media (prefers-reduced-motion: reduce) { .aw-float { animation: none; } }
 
 /* ---------- Roster cards (name-tag design) ---------- */

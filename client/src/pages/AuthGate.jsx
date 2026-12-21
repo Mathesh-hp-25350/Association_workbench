@@ -26,7 +26,7 @@ export default function AuthGate() {
         transition={{ type: "spring", stiffness: 140, damping: 16 }}
         style={{ width: "min(760px, 100%)" }}
       >
-       <div className="aw-float" style={{ display: "flex", flexWrap: "wrap", filter: "drop-shadow(0 30px 40px rgba(0,0,0,0.35))" }}>
+       <div className="aw-float" style={{ display: "flex", flexWrap: "wrap", }}>
         {/* Main stub */}
         <div
           className="glass-card"
