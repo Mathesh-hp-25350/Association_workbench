@@ -77,12 +77,59 @@ export function formatSummaryMessages(summary) {
   return messages;
 }
 
-async function postToCliq(webhookUrl, text) {
-  const res = await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
+const MEDAL = ["\u{1F947}", "\u{1F948}", "\u{1F949}"];
+const MAX_TABLE_ROWS = 40;
+
+function botIdentity(cfg = {}) {
+  const name = String(cfg.botName || "Association Bot").trim().slice(0, 40) || "Association Bot";
+  const bot = { name };
+  if (/^https:\/\//i.test(String(cfg.botImage || ""))) bot.image = String(cfg.botImage).trim();
+  return bot;
+}
+
+/** Cliq message card: headline, KPI labels, share chart and ranking table (Cliq has no free HTML, cards are its rich format). */
+export function buildRichPayload(summary, cfg = {}) {
+  const label = TEAM_LABEL[summary.team] || summary.team;
+  const period = `Last ${summary.months} month${summary.months > 1 ? "s" : ""} (since ${fmtDate(summary.start)})`;
+  const rows = summary.rows;
+  const top = rows.slice(0, 8);
+  const slides = [
+    {
+      type: "label",
+      title: "At a glance",
+      data: [{ "Total pending": String(summary.total) }, { People: String(rows.length) }, { Period: period }],
+    },
+  ];
+  if (rows.length) {
+    slides.push({
+      type: "percentage_chart",
+      title: "Share of pending tickets (top 8)",
+      data: top.map((r) => ({ label: `${r.person} (${r.count})`, value: String(Math.max(1, Math.round((r.count / (summary.total || 1)) * 100))) })),
+    });
+    const shown = rows.slice(0, MAX_TABLE_ROWS);
+    slides.push({
+      type: "table",
+      title: "Pending tickets by person",
+      data: {
+        headers: ["Rank", "Person", "Pending"],
+        rows: shown.map((r, i) => ({ Rank: MEDAL[i] || String(i + 1), Person: r.person, Pending: String(r.count) })),
+      },
+    });
+    if (rows.length > MAX_TABLE_ROWS) slides.push({ type: "text", data: `+ ${rows.length - MAX_TABLE_ROWS} more people not shown` });
+  }
+  return {
+    text: `${label} pending summary: ${summary.total} tickets across ${rows.length} people (${period})`,
+    bot: botIdentity(cfg),
+    card: { title: `${label} - Pending Ticket Summary`, theme: "modern-inline" },
+    slides,
+  };
+}
+
+async function postJson(webhookUrl, payload, cfg = {}) {
+  const url = new URL(webhookUrl);
+  const botUnique = String(cfg.botUniqueName || "").trim();
+  if (botUnique) url.searchParams.set("bot_unique_name", botUnique);
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   if (!res.ok) {
     const body = (await res.text().catch(() => "")).slice(0, 300);
     throw userError(`Zoho Cliq rejected the message (HTTP ${res.status}). ${body}`.trim(), 502, "CLIQ_POST_FAILED");
@@ -97,9 +144,17 @@ export async function sendSummaryNow(team, actor = "cliq-bot") {
   if (!webhookUrl) throw userError("The saved webhook could not be read. Save the webhook URL again.");
   const summary = await buildPendingSummary(team, cfg.months);
   const messages = formatSummaryMessages(summary);
-  for (const text of messages) await postToCliq(webhookUrl, text);
+  let mode = "card";
+  try {
+    if (cfg.rich === false) throw new Error("plain");
+    await postJson(webhookUrl, buildRichPayload(summary, cfg), cfg);
+  } catch (err) {
+    // Card rejected (or turned off): fall back to formatted text, still under the bot identity.
+    mode = "text";
+    for (const text of messages) await postJson(webhookUrl, { text, bot: botIdentity(cfg) }, cfg);
+  }
   await appendAuditLog({ actor, action: "CLIQ_SUMMARY_POSTED", target: `${team}.csv`, status: "success", details: { total: summary.total, people: summary.rows.length } });
-  return { total: summary.total, people: summary.rows.length, messages: messages.length };
+  return { total: summary.total, people: summary.rows.length, messages: messages.length, mode };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -114,7 +169,13 @@ export function validateCliqInput(input, existing = {}) {
   if (!times.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t))) throw userError("Times must look like 09:30 (24-hour).");
   if (!days.length) throw userError("Pick at least one day of the week.");
   if (!Number.isFinite(months) || months < 1 || months > 12) throw userError("Months must be between 1 and 12.");
-  return { times, days, months };
+  const botName = String(input?.botName ?? existing.botName ?? "Association Bot").trim().slice(0, 40) || "Association Bot";
+  const botImage = String(input?.botImage ?? existing.botImage ?? "").trim();
+  if (botImage && !/^https:\/\/\S+$/i.test(botImage)) throw userError("Bot image must be an https:// image link.");
+  const botUniqueName = String(input?.botUniqueName ?? existing.botUniqueName ?? "").trim();
+  if (botUniqueName && !/^[a-z0-9_]{2,60}$/i.test(botUniqueName)) throw userError("Bot unique name may contain only letters, numbers and underscores.");
+  const rich = input?.rich === undefined ? existing.rich !== false : Boolean(input.rich);
+  return { times, days, months, botName, botImage, botUniqueName, rich };
 }
 
 export function computeNextCliqRun(cfg, from = new Date()) {

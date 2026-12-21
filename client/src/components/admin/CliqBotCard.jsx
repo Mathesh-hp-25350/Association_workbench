@@ -13,6 +13,10 @@ function TeamCliq({ team, cfg, busy, onSave, onPreview, onSendNow }) {
   const [times, setTimes] = useState(["10:00"]);
   const [newTime, setNewTime] = useState("10:00");
   const [months, setMonths] = useState(6);
+  const [botName, setBotName] = useState("Association Bot");
+  const [botImage, setBotImage] = useState("");
+  const [botUniqueName, setBotUniqueName] = useState("");
+  const [rich, setRich] = useState(true);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState("");
 
@@ -22,6 +26,10 @@ function TeamCliq({ team, cfg, busy, onSave, onPreview, onSendNow }) {
     setDays(cfg.days?.length ? cfg.days : [1, 2, 3, 4, 5]);
     setTimes(cfg.times?.length ? cfg.times : ["10:00"]);
     setMonths(cfg.months || 6);
+    setBotName(cfg.botName || "Association Bot");
+    setBotImage(cfg.botImage || "");
+    setBotUniqueName(cfg.botUniqueName || "");
+    setRich(cfg.rich !== false);
   }, [cfg]);
 
   const toggleDay = (d) => setDays((p) => (p.includes(d) ? p.filter((x) => x !== d) : [...p, d].sort()));
@@ -38,7 +46,7 @@ function TeamCliq({ team, cfg, busy, onSave, onPreview, onSendNow }) {
     }
     setError(problem);
     if (problem) return;
-    onSave(team, { enabled, webhookUrl: webhookUrl.trim() || undefined, days, times, months: Number(months) });
+    onSave(team, { enabled, webhookUrl: webhookUrl.trim() || undefined, days, times, months: Number(months), botName, botImage, botUniqueName, rich });
     setWebhookUrl("");
   };
 
@@ -101,6 +109,19 @@ function TeamCliq({ team, cfg, busy, onSave, onPreview, onSendNow }) {
             <option key={m} value={m}>{m} month{m > 1 ? "s" : ""}</option>
           ))}
         </select>
+      </div>
+
+      <div style={{ display: "grid", gap: 8, padding: 12, borderRadius: 12, border: "1px dashed var(--border-subtle)" }}>
+        <div style={{ fontSize: "0.8rem", fontWeight: 600 }}>Sender and look</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
+          <input className="aw-input" placeholder="Bot display name" value={botName} onChange={(e) => setBotName(e.target.value)} />
+          <input className="aw-input" placeholder="Bot picture link (https, optional)" value={botImage} onChange={(e) => setBotImage(e.target.value)} />
+          <input className="aw-input" placeholder="Bot unique name (optional)" value={botUniqueName} onChange={(e) => setBotUniqueName(e.target.value)} />
+        </div>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.8rem" }}>
+          <input type="checkbox" checked={rich} onChange={(e) => setRich(e.target.checked)} />
+          Rich card (headline, share chart and ranking table) instead of plain text
+        </label>
       </div>
 
       {error && <div style={{ color: "var(--accent-rose)", fontSize: "0.8rem" }}>{error}</div>}
