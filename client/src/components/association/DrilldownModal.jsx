@@ -1,3 +1,4 @@
+import ScrollArea from "../common/ScrollArea";
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -321,7 +322,7 @@ export default function DrilldownModal({
             </div>
 
             {/* Table Body */}
-            <div style={{ flex: 1, overflowY: "auto", padding: "14px 22px" }}>
+            <ScrollArea style={{ padding: "14px 22px" }}>
               <div className="aw-table-wrap">
                 <table className="aw-table">
                   <thead>
@@ -425,7 +426,7 @@ export default function DrilldownModal({
                   </tbody>
                 </table>
               </div>
-            </div>
+            </ScrollArea>
 
             {/* Footer Pagination */}
             <div

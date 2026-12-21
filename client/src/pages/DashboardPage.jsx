@@ -189,6 +189,15 @@ export default function DashboardPage() {
       show: hasEndpoint,
     },
     {
+      title: "Total Tickets Pending in Native",
+      value: kpis.pendingNativeTickets || 0,
+      icon: Hourglass,
+      accent: "#ff8a4c",
+      sub: "Native tickets with no association ID",
+      trend: null,
+      show: hasNative,
+    },
+    {
       title: "Total Tickets Pending in VMDR",
       value: kpis.pendingVmdrTickets || 0,
       icon: Hourglass,

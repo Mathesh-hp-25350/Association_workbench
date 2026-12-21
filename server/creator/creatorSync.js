@@ -97,12 +97,16 @@ export async function fetchReportRecords(token, team) {
   return { report, records };
 }
 
-function cellValue(value) {
+function cellValue(value, hint = "") {
   if (value === null || value === undefined) return "";
-  if (Array.isArray(value)) return value.map(cellValue).filter(Boolean).join("; ");
+  if (Array.isArray(value)) return value.map((v) => cellValue(v, hint)).filter(Boolean).join("; ");
   if (typeof value === "object") {
-    if (value.zc_display_value !== undefined) return cellValue(value.zc_display_value);
-    if (value.display_value !== undefined) return cellValue(value.display_value);
+    // Link-style lookups come back as {"value": "<id>", "url": "https://..."}: keep the url for URL columns, the value otherwise
+    if (value.url !== undefined && /url|link|navigation|href/i.test(hint)) return cellValue(value.url);
+    if (value.zc_display_value !== undefined) return cellValue(value.zc_display_value, hint);
+    if (value.display_value !== undefined) return cellValue(value.display_value, hint);
+    if (value.value !== undefined) return cellValue(value.value, hint);
+    if (value.url !== undefined) return cellValue(value.url);
     return JSON.stringify(value);
   }
   return String(value);
@@ -166,7 +170,7 @@ export function recordsToCsv(records) {
   const headerLabel = (key) => labels.get(key) ?? key;
   const lines = [headers.map((h) => csvEscape(headerLabel(h))).join(",")];
   records.forEach((record) => {
-    lines.push(headers.map((h) => csvEscape(cellValue(record[h]))).join(","));
+    lines.push(headers.map((h) => csvEscape(cellValue(record[h], `${h} ${headerLabel(h)}`))).join(","));
   });
   return { csv: lines.join("\r\n"), headers: headers.map(headerLabel) };
 }

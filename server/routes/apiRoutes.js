@@ -85,7 +85,11 @@ router.get("/association/workspace/:team", async (req, res, next) => {
       invalidateDatasetCache(team);
     }
     const workspace = await loadProcessedTeam(team);
-    res.json(workspace);
+    const report = env.creatorReports[team];
+    const creatorUrl = report
+      ? `${env.creatorAppBase}/${env.creatorOwner}/${env.creatorApp}/#Report:${report}`
+      : "";
+    res.json({ ...workspace, creatorUrl });
   } catch (err) {
     next(err);
   }

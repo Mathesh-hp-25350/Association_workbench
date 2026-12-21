@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-const THEME_STORAGE_KEY = "aw_theme_mode";
+const THEME_STORAGE_KEY = "aw_theme_mode_v2";
 const ThemeContext = createContext(null);
 
 function getInitialTheme() {

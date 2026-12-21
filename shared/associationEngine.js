@@ -426,8 +426,25 @@ export function splitNames(value) {
     .filter(Boolean);
 }
 
+/** Unwraps a JSON link cell like {"value":"123","url":"https://..."} left by earlier syncs. */
+export function unwrapJsonCell(value, wantUrl = false) {
+  const text = String(value ?? "").trim();
+  if (!text.startsWith("{") || !text.endsWith("}")) return value;
+  try {
+    const obj = JSON.parse(text);
+    if (obj && typeof obj === "object") {
+      if (wantUrl && obj.url) return String(obj.url);
+      if (obj.value !== undefined) return String(obj.value);
+      if (obj.url) return String(obj.url);
+    }
+  } catch {
+    // not JSON - leave as is
+  }
+  return value;
+}
+
 export function normalizeTicketUrl(value) {
-  const text = String(value || "").trim();
+  const text = String(unwrapJsonCell(value, true) || "").trim();
   if (!text) return "";
   const href = text.match(/href=['"]([^'"]+)['"]/i);
   if (href && href[1]) return href[1];
@@ -1119,7 +1136,7 @@ export function isIsoDateOnly(value) {
 export function displayValue(ticket, col) {
   if (col === "developers") return (ticket.developers || []).join(", ");
   if (col === "created_at") return ticket.created_at ? new Date(ticket.created_at).toLocaleString() : "";
-  if (ticket._raw && ticket._raw[col] !== undefined) return String(ticket._raw[col]);
+  if (ticket._raw && ticket._raw[col] !== undefined) return String(unwrapJsonCell(ticket._raw[col], /url|link|href/i.test(col)));
   if (ticket[col] !== undefined) return String(ticket[col]);
   return "";
 }

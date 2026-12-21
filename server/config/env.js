@@ -89,6 +89,8 @@ export const env = {
   // Zoho Creator (RMT) report sync - uses the signed-in admin's OAuth token (scope ZohoCreator.report.READ)
   creatorApiBase: String(process.env.CREATOR_API_BASE || "https://www.zohoapis.in").trim().replace(/\/+$/, ""),
   creatorOwner: String(process.env.CREATOR_ACCOUNT_OWNER || "adventnetwebmaster").trim(),
+  // Browser base for "Open in Creator" links (the API host is zohoapis.*, the app host is creatorapp.zoho.*)
+  creatorAppBase: String(process.env.CREATOR_APP_BASE || "https://creatorapp.zoho.in").trim().replace(/\/+$/, ""),
   creatorApp: String(process.env.CREATOR_APP_LINK_NAME || "unified-rmt").trim(),
   creatorReports: {
     vmdr: String(process.env.CREATOR_REPORT_VMDR || "PV_SupportTktYetProcess").trim(),

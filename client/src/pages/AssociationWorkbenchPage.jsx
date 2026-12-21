@@ -13,6 +13,7 @@ import {
   GitMerge,
   Info,
   Plus,
+  ExternalLink,
   RefreshCw,
   Search,
   Sparkles,
@@ -106,6 +107,7 @@ export default function AssociationWorkbenchPage({ team }) {
   const [workspace, setWorkspace] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [expandedMonths, setExpandedMonths] = useState({});
 
   const [filters, setFilters] = useState([]);
   const [filterMode, setFilterMode] = useState("AND");
@@ -435,6 +437,19 @@ export default function AssociationWorkbenchPage({ team }) {
               </button>
             )}
 
+            {workspace?.creatorUrl && (
+              <a
+                className="aw-btn aw-btn-secondary"
+                href={workspace.creatorUrl}
+                target="_blank"
+                rel="noreferrer"
+                title="Open this team's RMT report in Zoho Creator"
+              >
+                <ExternalLink size={14} />
+                Open in Creator
+              </a>
+            )}
+
             <button
               type="button"
               className="aw-btn aw-btn-secondary"
@@ -733,119 +748,149 @@ export default function AssociationWorkbenchPage({ team }) {
                   </div>
 
                   {isOverall ? (
-                    <div style={{ display: "grid", gap: 8 }}>
-                      {entries.map((entry) => {
-                        const isSelected =
-                          selectedDrilldown?.month === month && selectedDrilldown?.assignee === entry.assignee;
-                        const pct = total ? ((entry.count / total) * 100).toFixed(1) : "0.0";
-                        const barWidth = Math.max(4, (entry.count / maxCount) * 100);
-                        return (
-                          <motion.button
-                            key={entry.assignee}
-                            type="button"
-                            whileHover={{ scale: 1.008, x: 3 }}
-                            whileTap={{ scale: 0.992 }}
-                            onClick={() => setSelectedDrilldown({ month, assignee: entry.assignee })}
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns: "minmax(150px, 190px) 1fr 90px",
-                              alignItems: "center",
-                              gap: 12,
-                              width: "100%",
-                              padding: "9px 12px",
-                              borderRadius: 12,
-                              background: isSelected ? "rgba(255, 138, 76, 0.14)" : "var(--bg-surface-soft)",
-                              border: `1px solid ${isSelected ? "var(--accent-cyan)" : "var(--border-subtle)"}`,
-                              color: "var(--text-primary)",
-                              textAlign: "left",
-                              cursor: "pointer",
-                              transition: "all 0.16s ease",
-                            }}
-                          >
-                            <span
-                              className="aw-mono"
-                              style={{ fontSize: "0.8rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                              title={entry.assignee}
-                            >
-                              {entry.assignee}
-                            </span>
+                    <div style={{ display: "grid", gap: 16 }}>
+                      {/* month spectrum: how the pending pile splits across routes */}
+                      <div style={{ display: "flex", height: 10, borderRadius: 999, overflow: "hidden", gap: 3 }}>
+                        {[
+                          { k: "debugger", c: "#8b7cff" },
+                          { k: "developer", c: "#ff8a4c" },
+                          { k: "support", c: "#2dd4a8" },
+                        ].map(({ k, c }) =>
+                          catTotals[k] > 0 ? (
+                            <motion.div
+                              key={k}
+                              initial={{ flexGrow: 0 }}
+                              animate={{ flexGrow: catTotals[k] }}
+                              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                              title={`${k}: ${catTotals[k]}`}
+                              style={{ flexBasis: 0, background: c, borderRadius: 999 }}
+                            />
+                          ) : null
+                        )}
+                      </div>
 
-                            <div
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(236px, 1fr))", gap: 12 }}>
+                        {(expandedMonths[month] ? entries : entries.slice(0, 12)).map((entry, idx) => {
+                          const isSelected =
+                            selectedDrilldown?.month === month && selectedDrilldown?.assignee === entry.assignee;
+                          const share = Math.max(4, (entry.count / maxCount) * 100);
+                          const pct = total ? ((entry.count / total) * 100).toFixed(1) : "0.0";
+                          const isUnassigned = entry.assignee === "unassigned";
+                          const initials = isUnassigned
+                            ? "?"
+                            : entry.assignee.split(/[._]/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+                          const dominant =
+                            entry.counts.debugger >= entry.counts.developer && entry.counts.debugger >= entry.counts.support
+                              ? "#8b7cff"
+                              : entry.counts.developer >= entry.counts.support
+                                ? "#ff8a4c"
+                                : "#2dd4a8";
+                          return (
+                            <motion.button
+                              key={entry.assignee}
+                              type="button"
+                              initial={{ opacity: 0, y: 12 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: Math.min(idx, 11) * 0.025, duration: 0.3 }}
+                              whileHover={{ y: -3 }}
+                              whileTap={{ scale: 0.985 }}
+                              onClick={() => setSelectedDrilldown({ month, assignee: entry.assignee })}
                               style={{
-                                height: 18,
-                                borderRadius: 999,
-                                background: "var(--bg-surface-deep)",
-                                overflow: "hidden",
-                                border: "1px solid var(--border-subtle)",
+                                position: "relative",
+                                display: "grid",
+                                gap: 12,
+                                padding: "14px 14px 12px",
+                                borderRadius: 14,
+                                background: isSelected ? "rgba(255, 138, 76, 0.14)" : "var(--bg-surface-soft)",
+                                border: `1px ${isUnassigned ? "dashed" : "solid"} ${isSelected ? "var(--accent-cyan)" : "var(--border-subtle)"}`,
+                                color: "var(--text-primary)",
+                                textAlign: "left",
+                                cursor: "pointer",
+                                transition: "background 0.18s ease, border-color 0.18s ease",
                               }}
                             >
-                              <div
-                                style={{
-                                  width: `${barWidth}%`,
-                                  height: "100%",
-                                  display: "flex",
-                                  borderRadius: 999,
-                                  overflow: "hidden",
-                                }}
-                              >
-                                {entry.counts.debugger > 0 && (
+                              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                                <div
+                                  style={{
+                                    flexShrink: 0,
+                                    width: 46,
+                                    height: 46,
+                                    borderRadius: "50%",
+                                    padding: 3,
+                                    background: `conic-gradient(${dominant} ${share}%, var(--bg-surface-deep) 0)`,
+                                  }}
+                                >
                                   <div
                                     style={{
-                                      width: `${(entry.counts.debugger / entry.count) * 100}%`,
-                                      background: "#8b7cff",
+                                      width: "100%",
+                                      height: "100%",
+                                      borderRadius: "50%",
+                                      background: "var(--bg-glass-strong)",
                                       display: "grid",
                                       placeItems: "center",
-                                      fontSize: "0.68rem",
-                                      fontWeight: 700,
-                                      color: "#fff",
+                                      fontFamily: "var(--font-display)",
+                                      fontWeight: 800,
+                                      fontSize: "0.82rem",
                                     }}
-                                    title={`Debugger: ${entry.counts.debugger}`}
                                   >
-                                    {entry.counts.debugger}
+                                    {initials}
                                   </div>
-                                )}
-                                {entry.counts.developer > 0 && (
+                                </div>
+                                <div style={{ minWidth: 0, flex: 1 }}>
                                   <div
-                                    style={{
-                                      width: `${(entry.counts.developer / entry.count) * 100}%`,
-                                      background: "#ff8a4c",
-                                      display: "grid",
-                                      placeItems: "center",
-                                      fontSize: "0.68rem",
-                                      fontWeight: 700,
-                                      color: "#060913",
-                                    }}
-                                    title={`Developer: ${entry.counts.developer}`}
+                                    className="aw-mono"
+                                    title={entry.assignee}
+                                    style={{ fontSize: "0.8rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                                   >
-                                    {entry.counts.developer}
+                                    {entry.assignee}
                                   </div>
-                                )}
-                                {entry.counts.support > 0 && (
-                                  <div
-                                    style={{
-                                      width: `${(entry.counts.support / entry.count) * 100}%`,
-                                      background: "#10b981",
-                                      display: "grid",
-                                      placeItems: "center",
-                                      fontSize: "0.68rem",
-                                      fontWeight: 700,
-                                      color: "#060913",
-                                    }}
-                                    title={`Support: ${entry.counts.support}`}
-                                  >
-                                    {entry.counts.support}
+                                  <div className="aw-mono" style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
+                                    {pct}% of month
                                   </div>
+                                </div>
+                                {idx < 3 && (
+                                  <span className="aw-badge aw-badge-amber" style={{ padding: "2px 7px" }}>
+                                    #{idx + 1}
+                                  </span>
                                 )}
                               </div>
-                            </div>
 
-                            <span className="aw-mono" style={{ textAlign: "right", fontSize: "0.8rem" }}>
-                              <strong>{entry.count}</strong>{" "}
-                              <span style={{ color: "var(--text-muted)", fontSize: "0.73rem" }}>({pct}%)</span>
-                            </span>
-                          </motion.button>
-                        );
-                      })}
+                              <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
+                                <span
+                                  style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "1.9rem", lineHeight: 1, letterSpacing: "-0.03em" }}
+                                >
+                                  {entry.count}
+                                  <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "var(--text-muted)", marginLeft: 6, fontFamily: "var(--font-sans)", letterSpacing: 0 }}>
+                                    pending
+                                  </span>
+                                </span>
+                                <span className="aw-mono" style={{ fontSize: "0.68rem", color: "var(--text-secondary)", display: "flex", gap: 8 }}>
+                                  {entry.counts.debugger > 0 && <span style={{ color: "#8b7cff" }}>D {entry.counts.debugger}</span>}
+                                  {entry.counts.developer > 0 && <span style={{ color: "#ff8a4c" }}>Dev {entry.counts.developer}</span>}
+                                  {entry.counts.support > 0 && <span style={{ color: "#2dd4a8" }}>S {entry.counts.support}</span>}
+                                </span>
+                              </div>
+
+                              <div style={{ display: "flex", height: 5, borderRadius: 999, overflow: "hidden", background: "var(--bg-surface-deep)" }}>
+                                <div style={{ width: `${(entry.counts.debugger / entry.count) * 100}%`, background: "#8b7cff" }} />
+                                <div style={{ width: `${(entry.counts.developer / entry.count) * 100}%`, background: "#ff8a4c" }} />
+                                <div style={{ width: `${(entry.counts.support / entry.count) * 100}%`, background: "#2dd4a8" }} />
+                              </div>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+
+                      {entries.length > 12 && (
+                        <button
+                          type="button"
+                          className="aw-btn aw-btn-secondary"
+                          style={{ justifySelf: "center" }}
+                          onClick={() => setExpandedMonths((prev) => ({ ...prev, [month]: !prev[month] }))}
+                        >
+                          {expandedMonths[month] ? "Show top 12 only" : `Show all ${entries.length} people`}
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div style={{ display: "grid", gridTemplateColumns: "minmax(220px, 280px) 1fr", gap: 18, alignItems: "center" }}>
