@@ -1,3 +1,4 @@
+import TicketMark from "../common/TicketMark";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -217,18 +218,18 @@ export default function AppShell({ children }) {
                 width: 36,
                 height: 36,
                 borderRadius: 10,
-                background: "linear-gradient(135deg, #0ea5e9, #6366f1)",
+                background: "var(--brand-grad)",
                 display: "grid",
                 placeItems: "center",
                 flexShrink: 0,
-                boxShadow: "0 6px 18px -4px rgba(14, 165, 233, 0.55)",
+                boxShadow: "0 6px 18px -4px rgba(255, 106, 61, 0.55)",
               }}
             >
-              <GitMerge size={18} color="#fff" />
+              <TicketMark size={20} />
             </motion.div>
             {!isSlim && (
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: "0.92rem", letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>
+                <div style={{ fontWeight: 800, fontSize: "1.02rem", letterSpacing: "-0.02em", whiteSpace: "nowrap", fontFamily: "var(--font-display)" }}>
                   Association
                 </div>
                 <div style={{ fontSize: "0.7rem", color: "var(--accent-cyan)", fontWeight: 600, letterSpacing: "0.06em" }}>
@@ -291,7 +292,7 @@ export default function AppShell({ children }) {
                         position: "absolute",
                         inset: 0,
                         borderRadius: 10,
-                        background: "linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(99, 102, 241, 0.16))",
+                        background: "linear-gradient(135deg, rgba(255, 106, 61, 0.16), rgba(139, 124, 255, 0.16))",
                         border: "1px solid var(--border-glow)",
                         zIndex: -1,
                       }}
@@ -364,8 +365,8 @@ export default function AppShell({ children }) {
                 height: 34,
                 borderRadius: 10,
                 background: isAdmin
-                  ? "linear-gradient(135deg, #f43f5e, #6366f1)"
-                  : "linear-gradient(135deg, #0ea5e9, #10b981)",
+                  ? "linear-gradient(135deg, #f43f5e, #8b7cff)"
+                  : "linear-gradient(135deg, #ff6a3d, #10b981)",
                 display: "grid",
                 placeItems: "center",
                 fontWeight: 700,
@@ -772,8 +773,8 @@ export default function AppShell({ children }) {
                     height: 24,
                     borderRadius: 7,
                     background: isAdmin
-                      ? "linear-gradient(135deg, #f43f5e, #6366f1)"
-                      : "linear-gradient(135deg, #0ea5e9, #10b981)",
+                      ? "linear-gradient(135deg, #f43f5e, #8b7cff)"
+                      : "linear-gradient(135deg, #ff6a3d, #10b981)",
                     display: "grid",
                     placeItems: "center",
                     fontSize: "0.74rem",

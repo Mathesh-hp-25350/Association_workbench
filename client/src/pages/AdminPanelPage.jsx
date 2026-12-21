@@ -370,7 +370,7 @@ export default function AdminPanelPage() {
         <GlassCard style={{ padding: 16 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>Runtime Environment</span>
-            <Server size={16} color="#38bdf8" />
+            <Server size={16} color="#ff8a4c" />
           </div>
           <div className="aw-mono" style={{ fontSize: "1.1rem", fontWeight: 700, marginTop: 8 }}>
             {sys.nodeVersion || "-"}
@@ -383,7 +383,7 @@ export default function AdminPanelPage() {
         <GlassCard style={{ padding: 16 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>Memory Footprint</span>
-            <Cpu size={16} color="#6366f1" />
+            <Cpu size={16} color="#8b7cff" />
           </div>
           <div className="aw-mono" style={{ fontSize: "1.1rem", fontWeight: 700, marginTop: 8 }}>
             {sys.heapUsedMb || 0} MB Heap

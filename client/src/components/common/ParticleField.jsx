@@ -2,9 +2,9 @@ import React, { useEffect, useRef } from "react";
 import { useTheme } from "../../context/ThemeContext";
 
 const HUES = [
-  "56, 189, 248",   // cyan
-  "99, 102, 241",   // indigo
-  "16, 185, 129",   // emerald
+  "255, 138, 76",   // cyan
+  "139, 124, 255",   // indigo
+  "45, 212, 168",   // teal
   "168, 85, 247",   // violet
 ];
 
@@ -81,7 +81,7 @@ export default function ParticleField() {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(q.x, q.y);
-            ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+            ctx.strokeStyle = `rgba(255, 138, 76, ${alpha})`;
             ctx.lineWidth = 0.8;
             ctx.stroke();
           }

@@ -61,7 +61,7 @@ import { useToast } from "../context/ToastContext";
 import { api } from "../services/api";
 
 const PIE_PALETTE = [
-  "#38bdf8", "#6366f1", "#10b981", "#f59e0b", "#f43f5e",
+  "#ff8a4c", "#8b7cff", "#10b981", "#f59e0b", "#f43f5e",
   "#a855f7", "#14b8a6", "#f97316", "#ec4899", "#84cc16",
 ];
 
@@ -754,7 +754,7 @@ export default function AssociationWorkbenchPage({ team }) {
                               width: "100%",
                               padding: "9px 12px",
                               borderRadius: 12,
-                              background: isSelected ? "rgba(56, 189, 248, 0.14)" : "var(--bg-surface-soft)",
+                              background: isSelected ? "rgba(255, 138, 76, 0.14)" : "var(--bg-surface-soft)",
                               border: `1px solid ${isSelected ? "var(--accent-cyan)" : "var(--border-subtle)"}`,
                               color: "var(--text-primary)",
                               textAlign: "left",
@@ -792,7 +792,7 @@ export default function AssociationWorkbenchPage({ team }) {
                                   <div
                                     style={{
                                       width: `${(entry.counts.debugger / entry.count) * 100}%`,
-                                      background: "#6366f1",
+                                      background: "#8b7cff",
                                       display: "grid",
                                       placeItems: "center",
                                       fontSize: "0.68rem",
@@ -808,7 +808,7 @@ export default function AssociationWorkbenchPage({ team }) {
                                   <div
                                     style={{
                                       width: `${(entry.counts.developer / entry.count) * 100}%`,
-                                      background: "#38bdf8",
+                                      background: "#ff8a4c",
                                       display: "grid",
                                       placeItems: "center",
                                       fontSize: "0.68rem",
@@ -897,7 +897,7 @@ export default function AssociationWorkbenchPage({ team }) {
                               gap: 8,
                               padding: "8px 11px",
                               borderRadius: 10,
-                              background: isSelected ? "rgba(56, 189, 248, 0.16)" : "var(--bg-surface-soft)",
+                              background: isSelected ? "rgba(255, 138, 76, 0.16)" : "var(--bg-surface-soft)",
                               border: `1px solid ${isSelected ? "var(--accent-cyan)" : "var(--border-subtle)"}`,
                               color: "var(--text-primary)",
                               cursor: "pointer",
@@ -1021,7 +1021,7 @@ export default function AssociationWorkbenchPage({ team }) {
                               <button
                                 type="button"
                                 className="aw-btn aw-btn-ghost aw-mono"
-                                style={{ padding: "3px 8px", fontSize: "0.78rem", color: "#38bdf8" }}
+                                style={{ padding: "3px 8px", fontSize: "0.78rem", color: "#ff8a4c" }}
                                 onClick={() => setSelectedDrilldown({ month: m, assignee: row.user })}
                               >
                                 {c}
@@ -1223,7 +1223,7 @@ export default function AssociationWorkbenchPage({ team }) {
                                 href={val}
                                 target="_blank"
                                 rel="noreferrer"
-                                style={{ color: "#38bdf8", textDecoration: "none", fontSize: "0.78rem" }}
+                                style={{ color: "#ff8a4c", textDecoration: "none", fontSize: "0.78rem" }}
                               >
                                 Zoho Link
                               </a>

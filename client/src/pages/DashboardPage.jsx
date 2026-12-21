@@ -45,7 +45,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api } from "../services/api";
 
-const COLORS = ["#38bdf8", "#6366f1", "#10b981", "#f59e0b", "#f43f5e"];
+const COLORS = ["#ff8a4c", "#8b7cff", "#10b981", "#f59e0b", "#f43f5e"];
 
 function EmptyChartState({ message }) {
   return (
@@ -156,7 +156,7 @@ export default function DashboardPage() {
       title: "Total Native Tickets",
       value: kpis.totalNativeTickets || 0,
       icon: Layers,
-      accent: "#38bdf8",
+      accent: "#ff8a4c",
       sub: "Loaded from shared native.csv",
       trend: null,
       show: hasNative,
@@ -165,7 +165,7 @@ export default function DashboardPage() {
       title: "Total VMDR Tickets",
       value: kpis.totalVmdrTickets || 0,
       icon: Cpu,
-      accent: "#6366f1",
+      accent: "#8b7cff",
       sub: "Loaded from shared vmdr.csv",
       trend: null,
       show: hasVmdr,
@@ -246,8 +246,8 @@ export default function DashboardPage() {
 
   const visibleKpiCards = kpiCards.filter((card) => card.show !== false);
   const trendSeries = [
-    hasVmdr && { key: `vmdr${trendMetric}`, name: `VMDR ${trendMetric.toLowerCase()}`, color: "#6366f1" },
-    hasNative && { key: `native${trendMetric}`, name: `Native ${trendMetric.toLowerCase()}`, color: "#38bdf8" },
+    hasVmdr && { key: `vmdr${trendMetric}`, name: `VMDR ${trendMetric.toLowerCase()}`, color: "#8b7cff" },
+    hasNative && { key: `native${trendMetric}`, name: `Native ${trendMetric.toLowerCase()}`, color: "#ff8a4c" },
     hasEndpoint && { key: `endpoint${trendMetric}`, name: `Endpoint ${trendMetric.toLowerCase()}`, color: "#14b8a6" },
   ].filter(Boolean);
 
@@ -438,7 +438,7 @@ export default function DashboardPage() {
                 Ticket volume & pending routing categories by team
               </div>
             </div>
-            <Database size={16} color="#38bdf8" />
+            <Database size={16} color="#ff8a4c" />
           </div>
 
           {kpis.totalTickets > 0 ? (
@@ -449,8 +449,8 @@ export default function DashboardPage() {
                   <XAxis dataKey="name" stroke="var(--chart-axis)" fontSize={12} />
                   <YAxis stroke="var(--chart-axis)" fontSize={12} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Bar dataKey="Debugger" stackId="a" fill="#6366f1" radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="Developer" stackId="a" fill="#38bdf8" radius={[0, 0, 0, 0]} />
+                  <Bar dataKey="Debugger" stackId="a" fill="#8b7cff" radius={[0, 0, 0, 0]} />
+                  <Bar dataKey="Developer" stackId="a" fill="#ff8a4c" radius={[0, 0, 0, 0]} />
                   <Bar dataKey="Support" stackId="a" fill="#10b981" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -547,20 +547,20 @@ export default function DashboardPage() {
                 <AreaChart data={monthly}>
                   <defs>
                     <linearGradient id="gradNative" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.45} />
-                      <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.0} />
+                      <stop offset="5%" stopColor="#ff8a4c" stopOpacity={0.45} />
+                      <stop offset="95%" stopColor="#ff8a4c" stopOpacity={0.0} />
                     </linearGradient>
                     <linearGradient id="gradVmdr" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.45} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
+                      <stop offset="5%" stopColor="#8b7cff" stopOpacity={0.45} />
+                      <stop offset="95%" stopColor="#8b7cff" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
                   <XAxis dataKey="month" stroke="var(--chart-axis)" fontSize={11} />
                   <YAxis stroke="var(--chart-axis)" fontSize={11} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Area type="monotone" dataKey="native" name="Native" stroke="#38bdf8" fill="url(#gradNative)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="vmdr" name="VMDR" stroke="#6366f1" fill="url(#gradVmdr)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="native" name="Native" stroke="#ff8a4c" fill="url(#gradNative)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="vmdr" name="VMDR" stroke="#8b7cff" fill="url(#gradVmdr)" strokeWidth={2} />
                   {hasEndpoint && <Area type="monotone" dataKey="endpoint" name="Endpoint" stroke="#14b8a6" fill="none" strokeWidth={2} />}
                 </AreaChart>
               </ResponsiveContainer>
@@ -589,7 +589,7 @@ export default function DashboardPage() {
                   <XAxis dataKey="date" stroke="var(--chart-axis)" fontSize={11} />
                   <YAxis allowDecimals={false} stroke="var(--chart-axis)" fontSize={11} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Bar dataKey="nativeUploads" name="Native CSV" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="nativeUploads" name="Native CSV" fill="#ff8a4c" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="vmdrUploads" name="VMDR CSV" fill="#10b981" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="failed" name="Failed" fill="#f43f5e" radius={[4, 4, 0, 0]} />
                 </BarChart>

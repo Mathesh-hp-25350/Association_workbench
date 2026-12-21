@@ -3,7 +3,7 @@ import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import { dayLabel, formatMonthLabel, monthDesc, normalizeName } from "@shared/associationEngine";
 
 const PALETTE = [
-  "#0ea5e9", "#6366f1", "#10b981", "#f59e0b", "#ec4899",
+  "#ff6a3d", "#8b7cff", "#10b981", "#f59e0b", "#ec4899",
   "#8b5cf6", "#14b8a6", "#f97316", "#22c55e", "#ef4444",
 ];
 
@@ -91,7 +91,7 @@ export default function SupportCalendarPanel({
     <div className="glass-card" style={{ padding: 18, display: "grid", gap: 14 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <CalendarDays size={17} color="#38bdf8" />
+          <CalendarDays size={17} color="#ff8a4c" />
           <span style={{ fontWeight: 700, fontSize: "0.94rem" }}>
             Support Split Calendar — {formatMonthLabel(selectedMonth)}
           </span>

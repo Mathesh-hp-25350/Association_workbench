@@ -152,7 +152,7 @@ export default function DrilldownModal({
               borderRadius: 20,
               color: "var(--text-primary)",
               border: "1px solid var(--border-glow)",
-              boxShadow: "0 28px 70px -15px rgba(2, 6, 23, 0.8), 0 0 42px -10px rgba(56, 189, 248, 0.3)",
+              boxShadow: "0 28px 70px -15px rgba(2, 6, 23, 0.8), 0 0 42px -10px rgba(255, 138, 76, 0.3)",
             }}
           >
             {/* Glossy Top Luminous Accent */}
@@ -163,7 +163,7 @@ export default function DrilldownModal({
                 left: 0,
                 right: 0,
                 height: 3,
-                background: "linear-gradient(90deg, #38bdf8, #6366f1, #10b981, #38bdf8)",
+                background: "linear-gradient(90deg, #ff8a4c, #8b7cff, #10b981, #ff8a4c)",
               }}
             />
 
@@ -172,7 +172,7 @@ export default function DrilldownModal({
               style={{
                 padding: "18px 22px",
                 borderBottom: "1px solid var(--border-subtle)",
-                background: "linear-gradient(180deg, rgba(56, 189, 248, 0.08), transparent)",
+                background: "linear-gradient(180deg, rgba(255, 138, 76, 0.08), transparent)",
                 display: "flex",
                 flexWrap: "wrap",
                 alignItems: "center",
@@ -186,13 +186,13 @@ export default function DrilldownModal({
                     width: 42,
                     height: 42,
                     borderRadius: 12,
-                    background: "linear-gradient(135deg, #0ea5e9, #6366f1)",
+                    background: "var(--brand-grad)",
                     display: "grid",
                     placeItems: "center",
                     fontWeight: 800,
                     fontSize: "1rem",
                     color: "#fff",
-                    boxShadow: "0 8px 20px -6px rgba(14, 165, 233, 0.6)",
+                    boxShadow: "0 8px 20px -6px rgba(255, 106, 61, 0.6)",
                     flexShrink: 0,
                   }}
                 >

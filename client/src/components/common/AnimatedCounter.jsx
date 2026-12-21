@@ -41,7 +41,7 @@ export default function AnimatedCounter({ value = 0, decimals = 0, suffix = "", 
       : Math.round(display).toLocaleString();
 
   return (
-    <span className="aw-mono" style={{ fontVariantNumeric: "tabular-nums" }}>
+    <span className="aw-mono" style={{ fontVariantNumeric: "tabular-nums", fontFamily: "var(--font-display)", letterSpacing: "-0.02em" }}>
       {prefix}
       {formatted}
       {suffix}

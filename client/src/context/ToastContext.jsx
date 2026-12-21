@@ -25,8 +25,8 @@ const TONE_MAP = {
   },
   info: {
     icon: Info,
-    border: "rgba(56, 189, 248, 0.42)",
-    tint: "rgba(56, 189, 248, 0.14)",
+    border: "rgba(255, 138, 76, 0.42)",
+    tint: "rgba(255, 138, 76, 0.14)",
     color: "var(--accent-cyan)",
   },
 };

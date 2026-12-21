@@ -3,8 +3,8 @@ import { Cpu, Laptop, Layers, Plus, Save, Trash2, Users } from "lucide-react";
 import GlassCard from "../common/GlassCard";
 
 const SPACES = [
-  { key: "vmdr", title: "VMDR Space", icon: Cpu, accent: "#6366f1" },
-  { key: "native", title: "Native Space", icon: Layers, accent: "#38bdf8" },
+  { key: "vmdr", title: "VMDR Space", icon: Cpu, accent: "#8b7cff" },
+  { key: "native", title: "Native Space", icon: Layers, accent: "#ff8a4c" },
   { key: "endpoint", title: "Endpoint Security Space", icon: Laptop, accent: "#14b8a6" },
 ];
 
@@ -54,7 +54,7 @@ export default function SpaceAccessCard({
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div>
           <h3 style={{ margin: 0, fontSize: "1rem", display: "flex", alignItems: "center", gap: 8 }}>
-            <Users size={17} color="#38bdf8" /> {title}
+            <Users size={17} color="#ff8a4c" /> {title}
           </h3>
           <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", maxWidth: 640, lineHeight: 1.5 }}>
             {description || (

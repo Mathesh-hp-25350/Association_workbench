@@ -25,7 +25,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api } from "../services/api";
 
-const COLORS = ["#6366f1", "#38bdf8", "#10b981", "#f59e0b", "#f43f5e", "#a855f7"];
+const COLORS = ["#8b7cff", "#ff8a4c", "#10b981", "#f59e0b", "#f43f5e", "#a855f7"];
 
 export default function AnalyticsPage() {
   const { spaces } = useAuth();
@@ -199,7 +199,7 @@ export default function AnalyticsPage() {
         <GlassCard hover style={{ padding: 20 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
             <h3 style={{ margin: 0, fontSize: "0.98rem" }}>Top Unassociated Modules</h3>
-            <BarChart3 size={16} color="#38bdf8" />
+            <BarChart3 size={16} color="#ff8a4c" />
           </div>
           {(unassociated.byModule || []).length > 0 ? (
             <div style={{ height: 290 }}>
@@ -209,7 +209,7 @@ export default function AnalyticsPage() {
                   <XAxis type="number" stroke="var(--chart-axis)" fontSize={11} />
                   <YAxis type="category" dataKey="name" stroke="var(--chart-axis)" fontSize={11} width={130} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Bar dataKey="count" name="Pending Tickets" fill="#38bdf8" radius={[0, 6, 6, 0]} />
+                  <Bar dataKey="count" name="Pending Tickets" fill="#ff8a4c" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -228,7 +228,7 @@ export default function AnalyticsPage() {
                   <XAxis type="number" stroke="var(--chart-axis)" fontSize={11} />
                   <YAxis type="category" dataKey="name" stroke="var(--chart-axis)" fontSize={11} width={140} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Bar dataKey="count" name="Pending Tickets" fill="#6366f1" radius={[0, 6, 6, 0]} />
+                  <Bar dataKey="count" name="Pending Tickets" fill="#8b7cff" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

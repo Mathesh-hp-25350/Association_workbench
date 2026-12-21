@@ -138,8 +138,8 @@ export default function CsvUploadCard({
               width: 42,
               height: 42,
               borderRadius: 12,
-              background: team === "native" ? "rgba(56, 189, 248, 0.14)" : team === "endpoint" ? "rgba(20, 184, 166, 0.16)" : "rgba(99, 102, 241, 0.16)",
-              border: `1px solid ${team === "native" ? "rgba(56, 189, 248, 0.35)" : team === "endpoint" ? "rgba(20, 184, 166, 0.35)" : "rgba(99, 102, 241, 0.35)"}`,
+              background: team === "native" ? "rgba(255, 138, 76, 0.14)" : team === "endpoint" ? "rgba(20, 184, 166, 0.16)" : "rgba(139, 124, 255, 0.16)",
+              border: `1px solid ${team === "native" ? "rgba(255, 138, 76, 0.35)" : team === "endpoint" ? "rgba(20, 184, 166, 0.35)" : "rgba(139, 124, 255, 0.35)"}`,
               display: "grid",
               placeItems: "center",
               color: team === "native" ? "var(--accent-cyan)" : team === "endpoint" ? "#14b8a6" : "var(--accent-indigo)",
@@ -242,8 +242,8 @@ export default function CsvUploadCard({
         style={{
           padding: "24px 16px",
           borderRadius: 14,
-          border: `1.5px dashed ${dragging ? "#38bdf8" : "rgba(148, 163, 184, 0.25)"}`,
-          background: dragging ? "rgba(56, 189, 248, 0.08)" : "var(--bg-surface-soft)",
+          border: `1.5px dashed ${dragging ? "#ff8a4c" : "rgba(148, 163, 184, 0.25)"}`,
+          background: dragging ? "rgba(255, 138, 76, 0.08)" : "var(--bg-surface-soft)",
           textAlign: "center",
           cursor: "pointer",
           transition: "all 0.18s ease",
@@ -258,7 +258,7 @@ export default function CsvUploadCard({
         />
         {isAdmin ? (
           <>
-            <UploadCloud size={26} color="#38bdf8" style={{ marginBottom: 8 }} />
+            <UploadCloud size={26} color="#ff8a4c" style={{ marginBottom: 8 }} />
             <div style={{ fontSize: "0.86rem", fontWeight: 600 }}>
               Click or drag & drop <span className="aw-mono">{expectedFilename}</span>
             </div>
@@ -289,8 +289,8 @@ export default function CsvUploadCard({
             gap: 12,
             padding: "10px 12px",
             borderRadius: 10,
-            background: "rgba(56, 189, 248, 0.08)",
-            border: "1px solid rgba(56, 189, 248, 0.26)",
+            background: "rgba(255, 138, 76, 0.08)",
+            border: "1px solid rgba(255, 138, 76, 0.26)",
             fontSize: "0.8rem",
           }}
         >
@@ -319,7 +319,7 @@ export default function CsvUploadCard({
             <motion.div
               animate={{ width: `${progress}%` }}
               transition={{ duration: 0.2 }}
-              style={{ height: "100%", background: "linear-gradient(90deg, #0ea5e9, #10b981)", borderRadius: 999 }}
+              style={{ height: "100%", background: "linear-gradient(90deg, #ff6a3d, #10b981)", borderRadius: 999 }}
             />
           </div>
         </div>

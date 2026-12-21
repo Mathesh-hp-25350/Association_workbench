@@ -28,7 +28,7 @@ export default function ChartTooltip({ active, payload, label }) {
                   width: 8,
                   height: 8,
                   borderRadius: 999,
-                  background: entry.color || entry.fill || "#38bdf8",
+                  background: entry.color || entry.fill || "#ff8a4c",
                 }}
               />
               {entry.name}

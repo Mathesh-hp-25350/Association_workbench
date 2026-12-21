@@ -99,8 +99,8 @@ export default function TicketDetailDrawer({ ticket, team, onClose }) {
                 style={{
                   padding: 16,
                   borderRadius: 14,
-                  background: "linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(99, 102, 241, 0.08))",
-                  border: "1px solid rgba(56, 189, 248, 0.24)",
+                  background: "linear-gradient(135deg, rgba(255, 106, 61, 0.08), rgba(139, 124, 255, 0.08))",
+                  border: "1px solid rgba(255, 138, 76, 0.24)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.78rem", fontWeight: 700, color: "var(--accent-cyan)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12 }}>
@@ -132,7 +132,7 @@ export default function TicketDetailDrawer({ ticket, team, onClose }) {
                     </div>
                   </div>
 
-                  <ArrowRight size={16} color="#38bdf8" />
+                  <ArrowRight size={16} color="#ff8a4c" />
 
                   <div
                     style={{
@@ -184,7 +184,7 @@ export default function TicketDetailDrawer({ ticket, team, onClose }) {
                       gap: 8,
                     }}
                   >
-                    <CheckCircle2 size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <CheckCircle2 size={15} color="#ff8a4c" style={{ flexShrink: 0, marginTop: 2 }} />
                     <span>{ticket.__matchReason}</span>
                   </div>
                 )}

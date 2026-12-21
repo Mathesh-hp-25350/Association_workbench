@@ -213,7 +213,7 @@ export default function HistoryPage() {
                                       fontSize: "0.79rem",
                                     }}
                                   >
-                                    <div style={{ fontWeight: 700, color: "#38bdf8", marginBottom: 6 }}>
+                                    <div style={{ fontWeight: 700, color: "#ff8a4c", marginBottom: 6 }}>
                                       {t.toUpperCase()} Dataset Breakdown
                                     </div>
                                     <div>Total: <span className="aw-mono">{teamSummary.totalTickets}</span></div>

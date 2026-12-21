@@ -36,8 +36,8 @@ export default function MouseSpotlight() {
         pointerEvents: "none",
         zIndex: 0,
         background: isDark
-          ? "radial-gradient(circle, rgba(56, 189, 248, 0.08) 0%, rgba(99, 102, 241, 0.04) 45%, transparent 72%)"
-          : "radial-gradient(circle, rgba(14, 165, 233, 0.08) 0%, rgba(99, 102, 241, 0.04) 45%, transparent 72%)",
+          ? "radial-gradient(circle, rgba(255, 138, 76, 0.08) 0%, rgba(139, 124, 255, 0.04) 45%, transparent 72%)"
+          : "radial-gradient(circle, rgba(255, 106, 61, 0.08) 0%, rgba(139, 124, 255, 0.04) 45%, transparent 72%)",
       }}
     />
   );

@@ -12,9 +12,25 @@ body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.25s ease, color 0.2s ease;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+::selection {
+  background: rgba(255, 138, 76, 0.35);
 }
 
 #root {
@@ -24,7 +40,7 @@ body {
   background: transparent;
 }
 
-/* Animated Ambient Mesh Backdrop */
+/* ───────── Backdrop: warm ink with a dot-matrix "ticket printer" grid ───────── */
 .ambient-backdrop {
   position: fixed;
   inset: 0;
@@ -32,9 +48,9 @@ body {
   pointer-events: none;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 80% 50% at 15% -10%, var(--mesh-1), transparent 60%),
-    radial-gradient(ellipse 65% 55% at 90% 10%, var(--mesh-2), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 50% 110%, var(--mesh-3), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 12% -8%, var(--mesh-1), transparent 62%),
+    radial-gradient(ellipse 55% 50% at 95% 8%, var(--mesh-2), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 112%, var(--mesh-3), transparent 60%),
     var(--bg-canvas);
   transition: background 0.3s ease;
 }
@@ -42,11 +58,19 @@ body {
 .ambient-grid {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse at center, black 40%, transparent 88%);
+  background-image: radial-gradient(var(--grid-line) 1.2px, transparent 1.4px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 85%);
+}
+
+/* Paper grain over everything (very faint) */
+.ambient-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--paper-noise);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 @keyframes floatOrbA {
@@ -62,8 +86,8 @@ body {
 .ambient-orb {
   position: absolute;
   border-radius: 999px;
-  filter: blur(75px);
-  opacity: 0.45;
+  filter: blur(80px);
+  opacity: 0.4;
   pointer-events: none;
 }
 
@@ -85,35 +109,56 @@ body {
   animation: floatOrbB 19s ease-in-out infinite;
 }
 
-/* Custom Scrollbars */
+/* Scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.28);
+  background: var(--perf);
   border-radius: 999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.46);
+  background: var(--border-glow);
 }
 
-/* Glass Surface Primitives with Interactive Mouse Glow */
+/* ───────── Ticket surfaces ─────────
+   Every card is a ticket stub: half-circle punch notches on both edges + a faint ember top edge. */
 .glass-card {
   position: relative;
   background: var(--bg-glass);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.25s ease, transform 0.22s ease;
+}
+
+.glass-card::before,
+.glass-card::after {
+  content: "";
+  position: absolute;
+  top: var(--notch-top);
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  margin-top: calc(var(--notch) * -1);
+  border-radius: 50%;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  pointer-events: none;
+  z-index: 3;
+}
+.glass-card::before {
+  left: calc(var(--notch) * -1 - 1px);
+  clip-path: inset(0 0 0 50%);
+}
+.glass-card::after {
+  right: calc(var(--notch) * -1 - 1px);
+  clip-path: inset(0 50% 0 0);
 }
 
 .glass-card-hover:hover {
@@ -123,14 +168,33 @@ body {
 
 .glass-panel {
   background: var(--bg-glass-strong);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
 }
 
-/* Form Controls */
+/* KPI tickets get a barcode stub in the corner and a perforated top rule */
+.kpi-grid > .glass-card {
+  overflow: hidden;
+  background-image:
+    repeating-linear-gradient(90deg, var(--barcode) 0 2px, transparent 2px 4px, var(--barcode) 4px 5px, transparent 5px 9px),
+    linear-gradient(to right, var(--perf) 50%, transparent 50%);
+  background-repeat: no-repeat, repeat-x;
+  background-size: 58px 12px, 10px 1px;
+  background-position: calc(100% - 16px) calc(100% - 12px), 0 var(--notch-top);
+}
+
+/* Perforation divider utility */
+.ticket-perf {
+  height: 1px;
+  background-image: linear-gradient(to right, var(--perf) 50%, transparent 50%);
+  background-size: 10px 1px;
+  border: 0;
+}
+
+/* ───────── Form controls ───────── */
 .aw-input,
 .aw-select {
   width: 100%;
@@ -148,25 +212,27 @@ body {
 .aw-input:focus,
 .aw-select:focus {
   border-color: var(--accent-cyan);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  box-shadow: 0 0 0 3px rgba(255, 138, 76, 0.2);
 }
 
 .aw-input::placeholder {
   color: var(--text-muted);
 }
 
-/* Interactive Buttons */
+/* ───────── Buttons ───────── */
 .aw-btn {
   position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   font-family: var(--font-sans);
   font-size: 0.85rem;
-  font-weight: 600;
-  padding: 9px 15px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  padding: 9px 16px;
   border: 1px solid transparent;
   cursor: pointer;
   transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
@@ -183,15 +249,32 @@ body {
 }
 
 .aw-btn-primary {
-  background: linear-gradient(135deg, #0ea5e9, #6366f1);
-  color: #ffffff;
-  box-shadow: 0 6px 20px -6px rgba(14, 165, 233, 0.52);
+  background: var(--brand-grad);
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 22px -8px var(--brand-glow);
+}
+
+/* light sweep across primary buttons on hover */
+.aw-btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.55s ease;
+}
+
+.aw-btn-primary:hover:not(:disabled)::after {
+  left: 130%;
 }
 
 .aw-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
   transform: translateY(-1.5px);
-  box-shadow: 0 12px 26px -6px rgba(99, 102, 241, 0.58);
+  box-shadow: 0 14px 28px -8px var(--brand-glow);
 }
 
 .aw-btn-secondary {
@@ -207,13 +290,13 @@ body {
 }
 
 .aw-btn-danger {
-  background: rgba(244, 63, 94, 0.14);
+  background: rgba(251, 111, 132, 0.12);
   color: var(--accent-rose);
-  border-color: rgba(244, 63, 94, 0.3);
+  border-color: rgba(251, 111, 132, 0.32);
 }
 
 .aw-btn-danger:hover:not(:disabled) {
-  background: rgba(244, 63, 94, 0.24);
+  background: rgba(251, 111, 132, 0.22);
   transform: translateY(-1px);
 }
 
@@ -223,67 +306,45 @@ body {
 }
 
 .aw-btn-ghost:hover:not(:disabled) {
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--bg-surface-soft);
   color: var(--text-primary);
 }
 
-/* Badges & Pills */
+/* ───────── Stamp badges ───────── */
 .aw-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.73rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border: 1.5px dashed transparent;
   white-space: nowrap;
 }
 
-.aw-badge-cyan {
-  background: rgba(14, 165, 233, 0.14);
-  color: var(--accent-cyan);
-  border-color: rgba(14, 165, 233, 0.28);
+/* usernames / counters keep their natural case */
+.aw-badge.aw-mono {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 0.74rem;
+  border-style: solid;
+  border-width: 1px;
+  border-radius: 999px;
 }
 
-.aw-badge-emerald {
-  background: rgba(16, 185, 129, 0.14);
-  color: var(--accent-emerald);
-  border-color: rgba(16, 185, 129, 0.28);
-}
+.aw-badge-cyan { background: rgba(255, 138, 76, 0.13); color: var(--accent-cyan); border-color: rgba(255, 138, 76, 0.4); }
+.aw-badge-emerald { background: rgba(45, 212, 168, 0.12); color: var(--accent-emerald); border-color: rgba(45, 212, 168, 0.4); }
+.aw-badge-amber { background: rgba(251, 191, 36, 0.13); color: var(--accent-amber); border-color: rgba(251, 191, 36, 0.42); }
+.aw-badge-rose { background: rgba(251, 111, 132, 0.12); color: var(--accent-rose); border-color: rgba(251, 111, 132, 0.4); }
+.aw-badge-indigo { background: rgba(139, 124, 255, 0.14); color: var(--accent-indigo); border-color: rgba(139, 124, 255, 0.42); }
+.aw-badge-violet { background: rgba(192, 132, 252, 0.14); color: var(--accent-violet); border-color: rgba(192, 132, 252, 0.4); }
+.aw-badge-slate { background: var(--bg-surface-soft); color: var(--text-secondary); border-color: var(--border-subtle); }
 
-.aw-badge-amber {
-  background: rgba(245, 158, 11, 0.15);
-  color: var(--accent-amber);
-  border-color: rgba(245, 158, 11, 0.3);
-}
-
-.aw-badge-rose {
-  background: rgba(244, 63, 94, 0.14);
-  color: var(--accent-rose);
-  border-color: rgba(244, 63, 94, 0.28);
-}
-
-.aw-badge-indigo {
-  background: rgba(99, 102, 241, 0.15);
-  color: var(--accent-indigo);
-  border-color: rgba(99, 102, 241, 0.3);
-}
-
-.aw-badge-violet {
-  background: rgba(168, 85, 247, 0.15);
-  color: var(--accent-violet);
-  border-color: rgba(168, 85, 247, 0.3);
-}
-
-.aw-badge-slate {
-  background: rgba(148, 163, 184, 0.14);
-  color: var(--text-secondary);
-  border-color: var(--border-subtle);
-}
-
-/* Enterprise Data Tables */
+/* ───────── Ledger tables ───────── */
 .aw-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -304,36 +365,38 @@ body {
   top: 0;
   z-index: 2;
   background: var(--table-head-bg);
-  color: var(--text-secondary);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 0.76rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  letter-spacing: 0.09em;
+  padding: 12px 14px;
+  border-bottom: 1px dashed var(--perf);
   white-space: nowrap;
 }
 
 .aw-table td {
   padding: 11px 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px dashed var(--border-subtle);
   color: var(--text-primary);
   vertical-align: middle;
 }
 
 .aw-table tbody tr {
-  transition: background-color 0.14s ease, transform 0.14s ease;
+  transition: background-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .aw-table tbody tr:hover {
   background: var(--table-row-hover);
+  box-shadow: inset 3px 0 0 var(--accent-cyan);
 }
 
 .aw-mono {
   font-family: var(--font-mono);
 }
 
-/* Skeleton Shimmer */
+/* ───────── Loading: ticket-themed ───────── */
 @keyframes awShimmer {
   0% { background-position: -400px 0; }
   100% { background-position: 400px 0; }
@@ -342,13 +405,224 @@ body {
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(148, 163, 184, 0.12) 25%,
-    rgba(148, 163, 184, 0.24) 50%,
-    rgba(148, 163, 184, 0.12) 75%
+    var(--bg-surface-soft) 25%,
+    rgba(255, 138, 76, 0.16) 50%,
+    var(--bg-surface-soft) 75%
   );
   background-size: 800px 100%;
   animation: awShimmer 1.6s infinite linear;
   border-radius: var(--radius-sm);
+}
+
+.tl-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 26px 12px 8px;
+}
+
+.tl-stage {
+  position: relative;
+  width: 280px;
+  height: 118px;
+}
+
+/* the ticket being "printed" */
+.tl-ticket {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--bg-glass-strong);
+  border: 1px solid var(--border-glow);
+  box-shadow: var(--shadow-card), var(--shadow-glow);
+  overflow: hidden;
+  animation: tlFloat 3.2s ease-in-out infinite;
+}
+
+.tl-ticket::before,
+.tl-ticket::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-glow);
+}
+.tl-ticket::before { left: -12px; clip-path: inset(0 0 0 50%); }
+.tl-ticket::after { right: -12px; clip-path: inset(0 50% 0 0); }
+
+.tl-perf {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 72%;
+  width: 0;
+  border-left: 2px dashed var(--perf);
+}
+
+.tl-lines {
+  position: absolute;
+  left: 18px;
+  top: 22px;
+  width: 58%;
+  display: grid;
+  gap: 9px;
+}
+
+.tl-line {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--perf);
+  transform-origin: left;
+  animation: tlLine 2.4s ease-in-out infinite;
+}
+.tl-line:nth-child(1) { width: 92%; }
+.tl-line:nth-child(2) { width: 68%; animation-delay: 0.2s; }
+.tl-line:nth-child(3) { width: 80%; animation-delay: 0.4s; }
+.tl-line:nth-child(4) { width: 46%; animation-delay: 0.6s; background: var(--accent-cyan); opacity: 0.8; }
+
+.tl-barcode {
+  position: absolute;
+  right: 16px;
+  top: 18px;
+  bottom: 18px;
+  width: 44px;
+  background: repeating-linear-gradient(90deg, var(--text-primary) 0 2px, transparent 2px 4px, var(--text-primary) 4px 5px, transparent 5px 8px);
+  opacity: 0.75;
+  border-radius: 2px;
+}
+
+/* scanner beam sweeping the ticket */
+.tl-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 46px;
+  background: linear-gradient(90deg, transparent, rgba(255, 138, 76, 0.55), transparent);
+  filter: blur(1px);
+  animation: tlBeam 2.1s ease-in-out infinite;
+}
+
+.tl-stamp {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  padding: 2px 8px;
+  border: 2px solid var(--accent-emerald);
+  color: var(--accent-emerald);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  border-radius: 4px;
+  transform: rotate(-9deg) scale(0);
+  background: var(--bg-glass-strong);
+  animation: tlStamp 3.2s ease-in infinite;
+}
+
+.tl-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tl-dots span {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  animation: tlDot 1.1s ease-in-out infinite;
+}
+.tl-dots span:nth-child(2) { animation-delay: 0.15s; }
+.tl-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+.tl-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  min-height: 1em;
+}
+
+.tl-queue {
+  position: relative;
+  width: 280px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-surface-soft);
+  overflow: hidden;
+}
+.tl-queue::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  border-radius: 999px;
+  background: var(--brand-grad);
+  animation: tlQueue 1.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes tlFloat {
+  0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+  50% { transform: translateY(-6px) rotate(1.2deg); }
+}
+@keyframes tlLine {
+  0%, 100% { transform: scaleX(0.55); opacity: 0.5; }
+  50% { transform: scaleX(1); opacity: 1; }
+}
+@keyframes tlBeam {
+  0% { left: -50px; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+@keyframes tlStamp {
+  0%, 52% { transform: rotate(-9deg) scale(0); opacity: 0; }
+  60% { transform: rotate(-9deg) scale(1.5); opacity: 1; }
+  68%, 92% { transform: rotate(-9deg) scale(1); opacity: 1; }
+  100% { transform: rotate(-9deg) scale(1); opacity: 0; }
+}
+@keyframes tlDot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40% { transform: translateY(-5px); opacity: 1; }
+}
+@keyframes tlQueue {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(270%); }
+}
+
+/* ghost ticket rows used under the loader */
+.tl-ghost {
+  position: relative;
+  height: 54px;
+  border-radius: 12px;
+  border: 1px dashed var(--border-subtle);
+  background: var(--bg-surface-soft);
+  overflow: hidden;
+}
+.tl-ghost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 138, 76, 0.12) 50%, transparent 70%);
+  background-size: 300% 100%;
+  animation: awShimmer 1.8s infinite linear;
+}
+
+/* page-level entrance: tickets "print" in */
+@keyframes awPrintIn {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -363,14 +637,14 @@ body {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 18px;
 }
 
 .charts-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
 }
 
 @media (max-width: 1080px) {
