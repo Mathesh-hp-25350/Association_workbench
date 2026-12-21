@@ -98,6 +98,8 @@ export const env = {
     // Set CREATOR_REPORT_ENDPOINT in .env to the Creator report link name for Endpoint Security.
     endpoint: String(process.env.CREATOR_REPORT_ENDPOINT || "").trim(),
   },
+  // Optional: lets a Zoho Cliq bot (Deluge) pull summaries from GET /bot/summary with header X-Cliq-Token
+  cliqBotToken: String(process.env.CLIQ_BOT_TOKEN || "").trim(),
   creatorFieldConfig: String(process.env.CREATOR_FIELD_CONFIG || "all").trim(),
   creatorMaxRecords: Math.min(1000, Math.max(1, Number(process.env.CREATOR_MAX_RECORDS || 1000))),
 

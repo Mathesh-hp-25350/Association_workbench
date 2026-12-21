@@ -187,3 +187,7 @@ A third space (`/space/endpoint`) with **Native-style routing** (debugger → de
 ## What a module admin can do
 
 A module admin (assigned under **Module Admins**) has full control of **their own modules** and nothing else: data upload and Sync now, **Automatic Sync** (each module has its own schedule), snapshots, rosters, groups, support split, **Space Access** (who can open the module), clearing that module's history/logs, and **adding or removing other admins of the same module**. Super admins (`ADMIN_ZOHO_EMAILS`) manage every module. Old single auto-sync settings are migrated to per-module schedules automatically.
+
+## Zoho Cliq bot
+
+Scheduled per-person pending summary posted to a Cliq channel. Setup steps: [docs/cliq-bot.md](docs/cliq-bot.md).

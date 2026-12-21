@@ -11,6 +11,8 @@ import {
   validateAllowedHost,
 } from "./middleware/auth.js";
 import { startAutoSyncScheduler } from "./creator/syncService.js";
+import { buildPendingSummary, formatSummaryMessages, startCliqScheduler } from "./cliq/cliqService.js";
+import crypto from "node:crypto";
 import { initStore } from "./database/store.js";
 import apiRoutes from "./routes/apiRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -86,6 +88,24 @@ app.get(["/shared-data/manifest.json", "/manifest.json"], requireAuth, async (_r
 });
 
 // Protected API Routes
+// Optional pull endpoint for a Zoho Cliq bot (Deluge invokeurl). Authenticated by the CLIQ_BOT_TOKEN header, not a login.
+app.get("/bot/summary", async (req, res, next) => {
+  try {
+    const expected = env.cliqBotToken;
+    const given = String(req.headers["x-cliq-token"] || "");
+    const a = Buffer.from(expected);
+    const b = Buffer.from(given);
+    if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(401).json({ error: "Invalid or missing X-Cliq-Token." });
+    }
+    const team = String(req.query.team || "vmdr").toLowerCase();
+    const summary = await buildPendingSummary(team, Number(req.query.months) || 6);
+    return res.json({ text: formatSummaryMessages(summary).join("\n\n"), total: summary.total, people: summary.rows.length });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 app.use("/api", apiRoutes);
 
 // Serve built React SPA when not running behind Vite dev proxy
@@ -126,6 +146,7 @@ try {
   await initStore();
   console.log("[DB] PostgreSQL connected.");
   startAutoSyncScheduler();
+  startCliqScheduler();
 } catch (err) {
   console.error(`\n[Startup Error] ${err.message}\n`);
   process.exit(1);

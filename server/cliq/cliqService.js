@@ -1,0 +1,178 @@
+import { appendAuditLog, readDb, updateCliq } from "../database/store.js";
+import { loadProcessedTeam } from "../association/associationService.js";
+import { ALLOWED_TEAMS } from "../uploads/csvManager.js";
+import { openToken } from "../creator/tokenVault.js";
+
+const TEAM_LABEL = { vmdr: "VMDR", native: "Native", endpoint: "Endpoint Security" };
+const TICK_MS = 30 * 1000;
+const MAX_CHUNK = 4500; // Cliq messages are limited to 5000 characters
+const running = new Set();
+
+function userError(message, statusCode = 400, code = "CLIQ_ERROR") {
+  return Object.assign(new Error(message), { statusCode, code, userFacing: true });
+}
+
+// Only Zoho Cliq hosts are accepted as webhook targets (prevents the server being pointed at arbitrary URLs).
+export function validateWebhookUrl(raw) {
+  let url;
+  try {
+    url = new URL(String(raw || "").trim());
+  } catch {
+    throw userError("That is not a valid URL.");
+  }
+  const okHost = /(^|\.)cliq\.zoho\.(in|com|eu|com\.au|jp|sa|ca|uk)$/i.test(url.hostname);
+  if (url.protocol !== "https:" || !okHost) {
+    throw userError("The webhook URL must be an https://cliq.zoho.* address copied from Zoho Cliq.");
+  }
+  return url.toString();
+}
+
+/** First day of the month `months - 1` months back (so 6 = this month plus the 5 before it). */
+function windowStart(months, now = new Date()) {
+  return new Date(now.getFullYear(), now.getMonth() - (months - 1), 1, 0, 0, 0, 0);
+}
+
+/** Pending tickets of the last N calendar months, counted per routed person (all months added together). */
+export async function buildPendingSummary(team, months = 6) {
+  if (!ALLOWED_TEAMS[team]) throw userError("Unknown module.");
+  const m = Math.min(12, Math.max(1, Math.round(Number(months)) || 6));
+  const start = windowStart(m);
+  const ws = await loadProcessedTeam(team);
+  const counts = new Map();
+  let total = 0;
+  for (const t of ws.tickets || []) {
+    if (!t.__isPending) continue;
+    const created = new Date(t.created_at);
+    if (!Number.isFinite(created.getTime()) || created < start) continue;
+    const who = String(t.__canonicalAssignee || t.__assignedTo || "unassigned").trim() || "unassigned";
+    counts.set(who, (counts.get(who) || 0) + 1);
+    total += 1;
+  }
+  const rows = [...counts.entries()].map(([person, count]) => ({ person, count })).sort((a, b) => b.count - a.count || a.person.localeCompare(b.person));
+  return { team, months: m, start, total, rows };
+}
+
+const fmtDate = (d) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+
+/** Cliq-ready text, split into <=4500 character messages. */
+export function formatSummaryMessages(summary) {
+  const label = TEAM_LABEL[summary.team] || summary.team;
+  const head =
+    `*${label} - pending tickets, last ${summary.months} month${summary.months > 1 ? "s" : ""}*\n` +
+    `Since ${fmtDate(summary.start)} | Total pending: *${summary.total}* | People: ${summary.rows.length}\n`;
+  if (!summary.rows.length) return [`${head}\nNo pending tickets in this period.`];
+
+  const width = String(summary.rows.length).length;
+  const lines = summary.rows.map((r, i) => `${String(i + 1).padStart(width, " ")}. ${r.person} - *${r.count}*`);
+  const messages = [];
+  let current = head;
+  for (const line of lines) {
+    if (current.length + line.length + 1 > MAX_CHUNK) {
+      messages.push(current);
+      current = `*${label} (continued)*\n`;
+    }
+    current += `\n${line}`;
+  }
+  messages.push(current);
+  return messages;
+}
+
+async function postToCliq(webhookUrl, text) {
+  const res = await fetch(webhookUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) {
+    const body = (await res.text().catch(() => "")).slice(0, 300);
+    throw userError(`Zoho Cliq rejected the message (HTTP ${res.status}). ${body}`.trim(), 502, "CLIQ_POST_FAILED");
+  }
+}
+
+/** Builds the summary for a team and posts it with the team's saved webhook. */
+export async function sendSummaryNow(team, actor = "cliq-bot") {
+  const cfg = readDb().cliq.teams?.[team];
+  if (!cfg?.webhookEnc) throw userError("Save a Zoho Cliq webhook URL for this module first.");
+  const webhookUrl = openToken(cfg.webhookEnc);
+  if (!webhookUrl) throw userError("The saved webhook could not be read. Save the webhook URL again.");
+  const summary = await buildPendingSummary(team, cfg.months);
+  const messages = formatSummaryMessages(summary);
+  for (const text of messages) await postToCliq(webhookUrl, text);
+  await appendAuditLog({ actor, action: "CLIQ_SUMMARY_POSTED", target: `${team}.csv`, status: "success", details: { total: summary.total, people: summary.rows.length } });
+  return { total: summary.total, people: summary.rows.length, messages: messages.length };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Schedule: chosen weekdays at chosen times (server local time)
+// ---------------------------------------------------------------------------------------------------------------
+
+export function validateCliqInput(input, existing = {}) {
+  const times = [...new Set((Array.isArray(input?.times) ? input.times : []).map((t) => String(t).trim()))].sort();
+  const days = [...new Set((Array.isArray(input?.days) ? input.days : []).map(Number).filter((d) => d >= 0 && d <= 6))].sort();
+  const months = Math.round(Number(input?.months ?? existing.months ?? 6));
+  if (!times.length || times.length > 6) throw userError("Add between 1 and 6 posting times.");
+  if (!times.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t))) throw userError("Times must look like 09:30 (24-hour).");
+  if (!days.length) throw userError("Pick at least one day of the week.");
+  if (!Number.isFinite(months) || months < 1 || months > 12) throw userError("Months must be between 1 and 12.");
+  return { times, days, months };
+}
+
+export function computeNextCliqRun(cfg, from = new Date()) {
+  const candidates = [];
+  for (let offset = 0; offset <= 7; offset += 1) {
+    const day = new Date(from);
+    day.setDate(day.getDate() + offset);
+    if (!(cfg.days || []).includes(day.getDay())) continue;
+    (cfg.times || []).forEach((t) => {
+      const [h, m] = t.split(":").map(Number);
+      const d = new Date(day);
+      d.setHours(h, m, 0, 0);
+      if (d.getTime() > from.getTime()) candidates.push(d.getTime());
+    });
+  }
+  return candidates.length ? new Date(Math.min(...candidates)).toISOString() : null;
+}
+
+export function publicCliq(teams = Object.keys(ALLOWED_TEAMS)) {
+  const all = readDb().cliq.teams || {};
+  const out = {};
+  teams.forEach((team) => {
+    const { webhookEnc, ...rest } = all[team] || {};
+    out[team] = { enabled: false, days: [1, 2, 3, 4, 5], times: ["10:00"], months: 6, ...rest, hasWebhook: Boolean(webhookEnc) };
+  });
+  return out;
+}
+
+async function setTeamCliq(team, patch) {
+  const db = readDb();
+  const current = db.cliq.teams?.[team] || {};
+  await updateCliq({ teams: { ...db.cliq.teams, [team]: { ...current, ...patch } } });
+}
+
+async function tick() {
+  for (const [team, cfg] of Object.entries(readDb().cliq.teams || {})) {
+    if (!ALLOWED_TEAMS[team] || !cfg.enabled || !cfg.webhookEnc || !cfg.nextRunAt) continue;
+    if (Date.now() < new Date(cfg.nextRunAt).getTime() || running.has(team)) continue;
+    running.add(team);
+    let lastRun;
+    try {
+      const res = await sendSummaryNow(team, `${cfg.configuredBy || "admin"} (Cliq schedule)`);
+      lastRun = { at: new Date().toISOString(), status: "success", message: `Posted ${res.people} people, ${res.total} pending.` };
+    } catch (err) {
+      lastRun = { at: new Date().toISOString(), status: "failed", message: err.message };
+      await appendAuditLog({ actor: cfg.configuredBy || "cliq", action: "CLIQ_SUMMARY_FAILED", target: `${team}.csv`, status: "failed", details: { message: err.message } }).catch(() => {});
+    } finally {
+      running.delete(team);
+    }
+    const latest = readDb().cliq.teams?.[team] || cfg;
+    await setTeamCliq(team, { lastRun, nextRunAt: latest.enabled ? computeNextCliqRun(latest) : null }).catch(() => {});
+  }
+}
+
+export function startCliqScheduler() {
+  Object.entries(readDb().cliq.teams || {}).forEach(([team, cfg]) => {
+    if (cfg.enabled) console.log(`[Cliq] ${team}: days ${(cfg.days || []).join(",")} at ${(cfg.times || []).join(", ")}; next ${cfg.nextRunAt}`);
+  });
+  const timer = setInterval(tick, TICK_MS);
+  timer.unref?.();
+}

@@ -92,6 +92,11 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ spaceAdmins }),
     }),
+  getCliq: () => request("/api/admin/cliq"),
+  saveCliq: (settings) =>
+    request("/api/admin/cliq", { method: "PUT", body: JSON.stringify(settings) }),
+  cliqSend: (team, dryRun = false, months) =>
+    request("/api/admin/cliq/send", { method: "POST", body: JSON.stringify({ team, dryRun, months }) }),
   getAutoSync: () => request("/api/admin/auto-sync"),
   saveAutoSync: (settings) =>
     request("/api/admin/auto-sync", {

@@ -15,6 +15,7 @@ import {
 import { monthKey, normalizeName } from "@shared/associationEngine";
 import { pageVariants } from "../animations/variants";
 import AutoSyncCard from "../components/admin/AutoSyncCard";
+import CliqBotCard from "../components/admin/CliqBotCard";
 import SpaceAccessCard from "../components/admin/SpaceAccessCard";
 import VmdrGroupsCard from "../components/admin/VmdrGroupsCard";
 import { getAssigneeOptions } from "../utils/assigneeOptions";
@@ -47,6 +48,8 @@ export default function AdminPanelPage() {
   const [savingAccess, setSavingAccess] = useState(false);
   const [autoSync, setAutoSync] = useState(null);
   const [savingAutoSync, setSavingAutoSync] = useState(null);
+  const [cliq, setCliq] = useState(null);
+  const [cliqBusy, setCliqBusy] = useState(null);
   const [spaceAdmins, setSpaceAdmins] = useState(null);
   const [savingSpaceAdmins, setSavingSpaceAdmins] = useState(false);
   const [savingGroups, setSavingGroups] = useState(false);
@@ -117,8 +120,45 @@ export default function AdminPanelPage() {
   useEffect(() => {
     if (!isAdmin) return;
     api.getAutoSync().then((res) => setAutoSync(res.autoSync)).catch(() => {});
+    api.getCliq().then((res) => setCliq(res.cliq)).catch(() => {});
     api.getSpaceAdmins().then((res) => setSpaceAdmins(res.spaceAdmins)).catch(() => {});
   }, [isAdmin]);
+
+  const handleSaveCliq = async (team, settings) => {
+    setCliqBusy(team);
+    try {
+      const res = await api.saveCliq({ team, ...settings });
+      setCliq(res.cliq);
+      pushToast({ type: "success", title: settings.enabled ? "Cliq Posting Enabled" : "Cliq Posting Stopped", message: `${team.toUpperCase()} summary schedule saved.` });
+    } catch (err) {
+      pushToast({ type: "error", title: "Cliq Settings Not Saved", message: err.message });
+    } finally {
+      setCliqBusy(null);
+    }
+  };
+
+  const handlePreviewCliq = async (team, months) => {
+    try {
+      const res = await api.cliqSend(team, true, months);
+      return res.preview;
+    } catch (err) {
+      pushToast({ type: "error", title: "Preview Failed", message: err.message });
+      return "";
+    }
+  };
+
+  const handleSendCliq = async (team) => {
+    setCliqBusy(team);
+    try {
+      const res = await api.cliqSend(team, false);
+      if (res.cliq) setCliq(res.cliq);
+      pushToast({ type: "success", title: "Posted To Cliq", message: `${res.people} people, ${res.total} pending tickets.` });
+    } catch (err) {
+      pushToast({ type: "error", title: "Cliq Post Failed", message: err.message });
+    } finally {
+      setCliqBusy(null);
+    }
+  };
 
   const handleSaveSpaceAdmins = async (next) => {
     setSavingSpaceAdmins(true);
@@ -445,6 +485,8 @@ export default function AdminPanelPage() {
       </div>
 
       <AutoSyncCard autoSync={autoSync} teams={managedSpaces} savingTeam={savingAutoSync} onSave={handleSaveAutoSync} />
+
+      <CliqBotCard cliq={cliq} teams={managedSpaces} busyTeam={cliqBusy} onSave={handleSaveCliq} onPreview={handlePreviewCliq} onSendNow={handleSendCliq} />
 
       {/* Who administers each module (a module admin can only change their own modules) */}
       {(

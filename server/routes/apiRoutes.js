@@ -6,6 +6,15 @@ import { getCreatorAccessToken } from "../creator/creatorSync.js";
 import { computeNextRun, publicAutoSync, syncTeamFromCreator, validateAutoSyncInput } from "../creator/syncService.js";
 import { sealToken } from "../creator/tokenVault.js";
 import {
+  buildPendingSummary,
+  computeNextCliqRun,
+  formatSummaryMessages,
+  publicCliq,
+  sendSummaryNow,
+  validateCliqInput,
+  validateWebhookUrl,
+} from "../cliq/cliqService.js";
+import {
   getAnalyticsReport,
   getDashboardOverview,
   invalidateDatasetCache,
@@ -20,6 +29,7 @@ import {
   scopedHistory,
   readDb,
   updateAutoSync,
+  updateCliq,
   updateRuntimeConfig,
   updateSpaceAdmins,
   updateTeamAccess,
@@ -253,6 +263,69 @@ router.put("/admin/auto-sync", requireAnyAdmin, async (req, res, next) => {
       details: { mode: next.mode, intervalMinutes: next.intervalMinutes, times: next.times },
     });
     return res.json({ ok: true, autoSync: publicAutoSync(managedSpaces(req)) });
+  } catch (err) {
+    if (err.userFacing) return res.status(err.statusCode || 400).json({ error: err.message });
+    return next(err);
+  }
+});
+
+// Zoho Cliq bot: posts the per-person pending summary to a Cliq channel on a schedule. Module admins manage their modules only.
+function requireCliqTeam(req, res) {
+  const team = String(req.body?.team || req.query?.team || "").toLowerCase();
+  if (!ALLOWED_TEAMS[team] || !managedSpaces(req).includes(team)) {
+    res.status(403).json({ error: `You are not an administrator of the ${team.toUpperCase() || "requested"} module.`, code: "FORBIDDEN_MODULE_ADMIN" });
+    return null;
+  }
+  return team;
+}
+
+router.get("/admin/cliq", requireAnyAdmin, (req, res) => {
+  res.json({ cliq: publicCliq(managedSpaces(req)), botPullEnabled: Boolean(env.cliqBotToken) });
+});
+
+router.put("/admin/cliq", requireAnyAdmin, async (req, res, next) => {
+  try {
+    const team = requireCliqTeam(req, res);
+    if (!team) return undefined;
+    const actor = req.session.user?.email || req.session.user?.name || "admin";
+    const all = readDb().cliq.teams || {};
+    const current = all[team] || {};
+
+    if (!req.body?.enabled) {
+      await updateCliq({ teams: { ...all, [team]: { ...current, enabled: false, nextRunAt: null } } });
+      await appendAuditLog({ actor, action: "CLIQ_SCHEDULE_DISABLED", target: `${team}.csv`, status: "success" });
+      return res.json({ ok: true, cliq: publicCliq(managedSpaces(req)) });
+    }
+
+    const settings = validateCliqInput(req.body, current);
+    let webhookEnc = current.webhookEnc;
+    if (String(req.body?.webhookUrl || "").trim()) webhookEnc = sealToken(validateWebhookUrl(req.body.webhookUrl));
+    if (!webhookEnc) return res.status(400).json({ error: "Paste the Zoho Cliq webhook URL to enable posting." });
+
+    const next = { ...current, ...settings, webhookEnc, enabled: true, configuredBy: actor };
+    next.nextRunAt = computeNextCliqRun(next);
+    await updateCliq({ teams: { ...all, [team]: next } });
+    await appendAuditLog({ actor, action: "CLIQ_SCHEDULE_ENABLED", target: `${team}.csv`, status: "success", details: { days: next.days, times: next.times, months: next.months } });
+    return res.json({ ok: true, cliq: publicCliq(managedSpaces(req)) });
+  } catch (err) {
+    if (err.userFacing) return res.status(err.statusCode || 400).json({ error: err.message });
+    return next(err);
+  }
+});
+
+// Preview (dryRun) shows the exact text; otherwise posts it to Cliq right now.
+router.post("/admin/cliq/send", requireAnyAdmin, async (req, res, next) => {
+  try {
+    const team = requireCliqTeam(req, res);
+    if (!team) return undefined;
+    if (req.body?.dryRun) {
+      const months = req.body?.months || readDb().cliq.teams?.[team]?.months || 6;
+      const summary = await buildPendingSummary(team, months);
+      return res.json({ ok: true, preview: formatSummaryMessages(summary).join("\n\n"), total: summary.total, people: summary.rows.length });
+    }
+    const actor = req.session.user?.email || req.session.user?.name || "admin";
+    const result = await sendSummaryNow(team, actor);
+    return res.json({ ok: true, ...result, cliq: publicCliq(managedSpaces(req)) });
   } catch (err) {
     if (err.userFacing) return res.status(err.statusCode || 400).json({ error: err.message });
     return next(err);

@@ -66,6 +66,7 @@ function normalizeAutoSync(input) {
 function emptyDb() {
   return {
     autoSync: { teams: {} },
+    cliq: { teams: {} },
     runtimeConfig: buildNormalizedConfig(DEFAULT_SHARED_CONFIG),
     teamAccess: { vmdr: [], native: [], endpoint: [] },
     spaceAdmins: { vmdr: [], native: [], endpoint: [] },
@@ -237,6 +238,7 @@ export async function initStore() {
     if (key === "team_access") db.teamAccess = normalizeTeamAccess(value);
     if (key === "space_admins") db.spaceAdmins = normalizeTeamAccess(value);
     if (key === "auto_sync") db.autoSync = normalizeAutoSync(value);
+    if (key === "cliq_bot") db.cliq = { teams: value?.teams && typeof value.teams === "object" ? value.teams : {} };
   });
   if (!settings.rows.some((r) => r.key === "runtime_config")) await saveSetting("runtime_config", db.runtimeConfig);
   if (!settings.rows.some((r) => r.key === "team_access")) await saveSetting("team_access", db.teamAccess);
@@ -310,6 +312,13 @@ export async function updateRuntimeConfig(nextConfig) {
   const normalized = buildNormalizedConfig(nextConfig);
   await saveSetting("runtime_config", normalized);
   readDb().runtimeConfig = normalized;
+  return normalized;
+}
+
+export async function updateCliq(next) {
+  const normalized = { teams: next?.teams && typeof next.teams === "object" ? next.teams : {} };
+  await saveSetting("cliq_bot", normalized);
+  readDb().cliq = normalized;
   return normalized;
 }
 
