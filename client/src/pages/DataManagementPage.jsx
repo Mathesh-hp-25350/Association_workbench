@@ -52,10 +52,10 @@ export default function DataManagementPage() {
     }
     setRunning(true);
     try {
-      const res = await api.runAssociation(["native", "vmdr"], "data_management_workflow");
+      const res = await api.runAssociation(["native", "vmdr"], "snapshot");
       pushToast({
         type: "success",
-        title: "Association Executed",
+        title: "Snapshot Recorded",
         message: `Processed ${res.run.totalProcessed.toLocaleString()} tickets (${res.run.durationMs} ms).`,
       });
       navigate("/");
@@ -126,7 +126,7 @@ export default function DataManagementPage() {
                 : "Waiting for Both Datasets to Be Ready"}
             </div>
             <div style={{ fontSize: "0.79rem", color: "var(--text-secondary)" }}>
-              Individual uploads do not auto-trigger processing. Initiate association once both datasets are validated.
+              Record a snapshot to log the actual current ticket counts of the loaded datasets.
             </div>
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function DataManagementPage() {
           onClick={handleRunAssociation}
         >
           <Play size={15} />
-          {running ? "Processing..." : "Initiate Association Process"}
+          {running ? "Recording..." : "Run new snapshot"}
           <ArrowRight size={15} />
         </button>
       </GlassCard>

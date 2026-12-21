@@ -40,12 +40,10 @@ const NAV_ITEMS = [
   { path: "/my-tickets", label: "My Tickets", icon: ClipboardList, adminOnly: false, needsSpace: true },
   { path: "/space/vmdr", label: "VMDR Space", icon: Cpu, adminOnly: false, space: "vmdr" },
   { path: "/space/native", label: "Native Space", icon: Layers, adminOnly: false, space: "native" },
-  { path: "/history", label: "Association History", icon: History, adminOnly: false },
+  { path: "/history", label: "Snapshot History", icon: History, adminOnly: false },
   { path: "/data-management", label: "Data Management", icon: Database, adminOnly: false },
   { path: "/analytics", label: "Analytics", icon: BarChart3, adminOnly: false },
   { path: "/admin", label: "Admin Panel", icon: ShieldCheck, adminOnly: true },
-  { path: "/settings", label: "Settings", icon: Settings, adminOnly: false },
-  { path: "/profile", label: "User Profile", icon: User, adminOnly: false },
 ];
 
 const ROUTE_TITLES = {
@@ -57,8 +55,6 @@ const ROUTE_TITLES = {
   "/data-management": { title: "Data Management", crumb: "CSV Datasets" },
   "/analytics": { title: "Analytics & Reporting", crumb: "Deep Insights" },
   "/admin": { title: "Admin Panel", crumb: "Administration" },
-  "/settings": { title: "Settings", crumb: "Preferences" },
-  "/profile": { title: "User Profile", crumb: "Account & Security" },
 };
 
 export default function AppShell({ children }) {
@@ -347,7 +343,6 @@ export default function AppShell({ children }) {
         >
           <motion.div
             whileHover={{ y: -2 }}
-            onClick={() => navigate("/profile")}
             style={{
               display: "flex",
               alignItems: "center",
@@ -819,16 +814,6 @@ export default function AppShell({ children }) {
                     </div>
 
                     <div style={{ display: "grid", gap: 4, marginTop: 8 }}>
-                      <button
-                        type="button"
-                        className="aw-btn aw-btn-ghost"
-                        style={{ justifyContent: "flex-start" }}
-                        onClick={() => navigate("/profile")}
-                      >
-                        <User size={15} />
-                        Profile & Session
-                      </button>
-
                       {!isAdmin ? (
                         <button
                           type="button"

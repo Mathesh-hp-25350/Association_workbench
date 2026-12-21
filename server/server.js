@@ -10,6 +10,7 @@ import {
   sessionMiddleware,
   validateAllowedHost,
 } from "./middleware/auth.js";
+import { initStore } from "./database/store.js";
 import apiRoutes from "./routes/apiRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import { readManifest, streamProtectedCsv } from "./uploads/csvManager.js";
@@ -116,6 +117,14 @@ app.use((err, _req, res, _next) => {
 
 const warnings = validateEnvironmentConfig();
 warnings.forEach((w) => console.warn(`[Config Warning] ${w}`));
+
+try {
+  await initStore();
+  console.log("[DB] PostgreSQL connected.");
+} catch (err) {
+  console.error(`\n[Startup Error] ${err.message}\n`);
+  process.exit(1);
+}
 
 const server = app.listen(env.port, "0.0.0.0", () => {
   const hasNative = fs.existsSync(path.join(env.sharedDataDir, "native.csv"));

@@ -50,6 +50,9 @@ export const env = {
   sharedDataDir: resolveSharedDataDir(),
   dataDir: path.resolve(WORKBENCH_ROOT, process.env.DATA_DIR || "./server/database"),
 
+  // PostgreSQL (created and started by run.bat -> scripts/ensure-postgres.ps1, which also writes this into .env)
+  databaseUrl: String(process.env.DATABASE_URL || "postgres://workbench:workbench@localhost:5433/association_workbench").trim(),
+
   // Zoho OAuth 2.0 configuration (preserved from Previous_project/auth.asp + profile userinfo scope)
   zohoClientId: String(process.env.ZOHO_CLIENT_ID || "1000.WAC86Z8NNKIJ70CH7T7PZGTYOOW3OM").trim(),
   zohoClientSecret: String(process.env.ZOHO_CLIENT_SECRET || "").trim(),
@@ -100,6 +103,9 @@ export const env = {
 
 export function validateEnvironmentConfig() {
   const warnings = [];
+  if (!process.env.DATABASE_URL) {
+    warnings.push("DATABASE_URL is not set; using the default local PostgreSQL URL. Run run.bat to set up PostgreSQL automatically.");
+  }
   if (!env.zohoClientSecret) {
     warnings.push("ZOHO_CLIENT_SECRET is not set. Zoho OAuth callback token exchange will fail until configured in .env.");
   }

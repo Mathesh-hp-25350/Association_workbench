@@ -16,9 +16,7 @@ const HistoryPage = lazy(() => import("./pages/HistoryPage"));
 const DataManagementPage = lazy(() => import("./pages/DataManagementPage"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const AdminPanelPage = lazy(() => import("./pages/AdminPanelPage"));
-const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const MyTicketsPage = lazy(() => import("./pages/MyTicketsPage"));
-const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 
 function NoSpaceAccess() {
   return (
@@ -71,8 +69,6 @@ function AnimatedRoutes() {
         <Route path="/data-management" element={<DataManagementPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/admin" element={<AdminPanelPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AnimatePresence>

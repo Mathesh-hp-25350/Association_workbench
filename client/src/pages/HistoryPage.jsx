@@ -47,10 +47,10 @@ export default function HistoryPage() {
   const triggerRun = async () => {
     setRunning(true);
     try {
-      const res = await api.runAssociation(["native", "vmdr"], "history_page");
+      const res = await api.runAssociation(["native", "vmdr"], "snapshot");
       pushToast({
         type: "success",
-        title: "Association Run Recorded",
+        title: "Snapshot Recorded",
         message: `Run completed in ${res.run.durationMs} ms.`,
       });
       await loadHistory();
@@ -75,9 +75,9 @@ export default function HistoryPage() {
     >
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: "1.35rem", fontWeight: 700 }}>Association Execution History</h2>
+          <h2 style={{ margin: 0, fontSize: "1.35rem", fontWeight: 700 }}>Snapshot History</h2>
           <p style={{ margin: "4px 0 0", fontSize: "0.86rem", color: "var(--text-secondary)" }}>
-            Persistent ledger of association runs preserved across dataset uploads and server restarts.
+            Persistent ledger of recorded snapshots (actual ticket counts at that moment), preserved across uploads and restarts.
           </p>
         </div>
 
@@ -143,10 +143,10 @@ export default function HistoryPage() {
           <div style={{ padding: 36, textAlign: "center", color: "var(--text-muted)" }}>
             <Clock size={28} style={{ marginBottom: 10, opacity: 0.6 }} />
             <div style={{ fontSize: "0.92rem", fontWeight: 600, color: "var(--text-secondary)" }}>
-              No Association Runs Found
+              No Snapshots Found
             </div>
             <div style={{ fontSize: "0.8rem", marginTop: 4 }}>
-              Trigger an association run from the Dashboard, Data Management, or Admin Panel to record execution history.
+              Click "Run new snapshot" on the Dashboard, Data Management, or Admin Panel to record one.
             </div>
           </div>
         ) : (

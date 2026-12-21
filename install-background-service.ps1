@@ -59,6 +59,11 @@ $quotedLog = "'" + $logFile.Replace("'", "''") + "'"
 
 $launcherContent = @"
 Set-Location -LiteralPath $quotedProject
+# Wait (up to 3 min) for the local PostgreSQL started by the 'Association Workbench PostgreSQL' logon task
+`$pgReady = `$false
+for (`$i = 0; `$i -lt 90 -and -not `$pgReady; `$i++) {
+  try { `$c = New-Object Net.Sockets.TcpClient; `$c.Connect('127.0.0.1', 5433); `$c.Close(); `$pgReady = `$true } catch { Start-Sleep -Seconds 2 }
+}
 Add-Content -LiteralPath $quotedLog -Value ("`n--- Starting Association Workbench at " + (Get-Date -Format o) + " ---")
 & $quotedNode $quotedServer *>> $quotedLog
 exit `$LASTEXITCODE
@@ -152,6 +157,15 @@ Register-ScheduledTask `
   -Settings $settings `
   -Description "Runs Association Workbench 2.0 on port 2404 continuously in the background at startup." `
   -Force | Out-Null
+
+# PostgreSQL cannot run elevated or as SYSTEM, so it gets its own non-elevated task that starts at your logon.
+$pgTaskName = "Association Workbench PostgreSQL"
+$pgScript = Join-Path $projectDir "scripts\ensure-postgres.ps1"
+$pgAction = New-ScheduledTaskAction -Execute $psExe -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$pgScript`" -StartOnly" -WorkingDirectory $projectDir
+$pgTrigger = New-ScheduledTaskTrigger -AtLogOn -User ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name)
+$pgPrincipal = New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName $pgTaskName -Action $pgAction -Trigger $pgTrigger -Principal $pgPrincipal -Settings $settings -Description "Starts the local PostgreSQL used by Association Workbench." -Force | Out-Null
+Write-Host "      Run run.bat once first (as a normal user) so PostgreSQL is installed; then Start-ScheduledTask '$pgTaskName' or log in again."
 
 Start-ScheduledTask -TaskName $taskName
 

@@ -136,3 +136,16 @@ Creator API v2.1 using the signed-in admin's Zoho token, converts it to CSV and 
 (uploading a CSV still works). Reports: VMDR -> `PV_SupportTktYetProcess`, Native (agent) -> `Agent_Remote_Notification_Tkt_Yet_To_Process`
 (app `unified-rmt`, owner `adventnetwebmaster`; override via `CREATOR_*` in `.env`).
 Requirements: `ZohoCreator.report.READ` in `ZOHO_SCOPE`, restart, then sign out/in once to grant it; the admin must be able to open the reports.
+
+
+### Database & one-click setup (PostgreSQL)
+Data (settings, access buckets, snapshot history, upload history, audit log) now lives in **PostgreSQL**, not `workbench-db.json`.
+On first start an existing `workbench-db.json` is imported automatically and renamed `workbench-db.json.imported`.
+
+Run **`run.bat`** (normal, non-admin window). It checks Node, downloads a portable PostgreSQL into `.pg\` if missing (~300 MB, one time),
+initialises `.pgdata\`, starts it on port **5433**, creates the `workbench` role + `association_workbench` database, writes `DATABASE_URL`
+to `.env`, installs npm packages, builds the client and starts the server. `run.bat -Rebuild` rebuilds the client after a pull;
+`run.bat -StopDb` stops PostgreSQL. To use your own PostgreSQL instead, set `DATABASE_URL` in `.env` (the script then skips the local one).
+
+The Settings and User Profile pages were removed. "Run Association" was replaced by **Run new snapshot**, which records the actual
+current ticket counts (history under *Snapshot History*).

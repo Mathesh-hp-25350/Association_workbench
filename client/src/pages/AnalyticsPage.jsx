@@ -255,7 +255,7 @@ export default function AnalyticsPage() {
             </div>
           ) : (
             <div style={{ padding: 36, textAlign: "center", color: "var(--text-muted)", fontSize: "0.84rem" }}>
-              Run association processing to record real execution performance telemetry.
+              Record snapshots to capture real processing telemetry.
             </div>
           )}
         </GlassCard>

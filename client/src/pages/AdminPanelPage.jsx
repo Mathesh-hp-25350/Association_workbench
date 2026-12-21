@@ -137,10 +137,10 @@ export default function AdminPanelPage() {
   const handleRunAssociation = async () => {
     setRunning(true);
     try {
-      const res = await api.runAssociation(["native", "vmdr"], "admin_panel");
+      const res = await api.runAssociation(["native", "vmdr"], "snapshot");
       pushToast({
         type: "success",
-        title: "Association Run Completed",
+        title: "Snapshot Recorded",
         message: `Processed ${res.run.totalProcessed.toLocaleString()} tickets in ${res.run.durationMs} ms.`,
       });
       await loadAdminOverview();
@@ -296,7 +296,7 @@ export default function AdminPanelPage() {
           </button>
           <button type="button" className="aw-btn aw-btn-primary" onClick={handleRunAssociation} disabled={running}>
             <Play size={15} />
-            {running ? "Processing..." : "Trigger Association Run"}
+            {running ? "Recording..." : "Run new snapshot"}
           </button>
         </div>
       </div>

@@ -2,7 +2,9 @@ node_modules/
 client/dist/
 .env
 *.log
-server/database/workbench-db.json
+server/database/workbench-db.json*
+.pg/
+.pgdata/
 server/database/.sessions/
 logs/
 run-background.ps1

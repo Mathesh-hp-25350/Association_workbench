@@ -97,11 +97,11 @@ export default function DashboardPage() {
   const handleRunAssociation = async () => {
     setRunning(true);
     try {
-      const res = await api.runAssociation(["native", "vmdr"], "dashboard_trigger");
+      const res = await api.runAssociation(["native", "vmdr"], "snapshot");
       setData(res.overview);
       pushToast({
         type: "success",
-        title: "Association Run Completed",
+        title: "Snapshot Recorded",
         message: `Processed ${res.run.totalProcessed.toLocaleString()} tickets in ${res.run.durationMs} ms.`,
       });
     } catch (err) {
@@ -210,7 +210,7 @@ export default function DashboardPage() {
         : "Awaiting CSV upload",
     },
     {
-      title: "Total Association Runs",
+      title: "Total Snapshots",
       value: kpis.totalAssociationRuns || 0,
       icon: Activity,
       accent: "#f43f5e",
@@ -264,7 +264,7 @@ export default function DashboardPage() {
               disabled={running}
             >
               <Play size={15} />
-              {running ? "Executing..." : "Run Association"}
+              {running ? "Recording..." : "Run new snapshot"}
             </button>
           )}
         </div>
@@ -599,10 +599,10 @@ export default function DashboardPage() {
               fontSize: "0.86rem",
             }}
           >
-            No association runs have been recorded yet.{" "}
+            No snapshots have been recorded yet.{" "}
             {isAdmin
-              ? "Click 'Run Association' above to log an audited execution snapshot."
-              : "An administrator can trigger an association run from the Dashboard or Admin Panel."}
+              ? "Click 'Run new snapshot' above to record the current ticket counts."
+              : "An administrator can record a snapshot from the Dashboard or Admin Panel."}
           </div>
         ) : (
           <div className="aw-table-wrap">
