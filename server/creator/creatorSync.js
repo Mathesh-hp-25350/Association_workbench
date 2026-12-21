@@ -108,6 +108,24 @@ function cellValue(value) {
   return String(value);
 }
 
+// Creator API field link names (report "unified-rmt") -> the column names of the exported CSV the engine understands.
+const API_TO_EXPORT_HEADER = {
+  suptktzcid_supticketid: "Support Ticket ID",
+  suptktzcid_ticketcreatedtime: "TicketCreatedTime",
+  suptktzcid_ticketclosedtime: "TicketClosedTime",
+  suptktzcid_developers: "Developers",
+  suptktzcid_ticketsubject: "TicketSubject",
+  suptktzcid_problemdescription: "ProblemDescription",
+  suptktzcid_ticketclassification: "TicketClassification",
+  suptktzcid_suptktstatuszcid: "Support Ticket Status",
+  suptktzcid_departmentzcid: "Department",
+  suptktzcid_osplatform: "OSPlatform",
+  suptktmodzcid_modname: "Support Ticket Module",
+  customer_description: "Customer Description",
+  suptktzcid_url: "Support Ticket URL",
+  suptktzcid_supticketurl: "Support Ticket URL",
+};
+
 function csvEscape(text) {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
@@ -128,7 +146,12 @@ export function recordsToCsv(records) {
       }
     });
   });
-  const headerLabel = (key) => (key === "ID" ? "Creator_Record_ID" : key);
+  const headerLabel = (key) => {
+    if (key === "ID") return "Creator_Record_ID";
+    const mapped = API_TO_EXPORT_HEADER[String(key).toLowerCase()];
+    // Never rename onto a column the report already provides under that exact name
+    return mapped && !seen.has(mapped) ? mapped : key;
+  };
   const lines = [headers.map((h) => csvEscape(headerLabel(h))).join(",")];
   records.forEach((record) => {
     lines.push(headers.map((h) => csvEscape(cellValue(record[h]))).join(","));

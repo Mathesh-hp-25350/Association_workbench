@@ -211,6 +211,14 @@ export default function CsvUploadCard({
         <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border-subtle)", fontSize: "0.76rem", display: "grid", gap: 4 }}>
           <div><strong>{syncInfo.report}</strong>: {syncInfo.recordCount.toLocaleString()} records</div>
           <div className="aw-mono" style={{ color: "var(--text-muted)", wordBreak: "break-word" }}>Columns: {syncInfo.headers.join(", ")}</div>
+          {syncInfo.sampleRecord && (
+            <details>
+              <summary style={{ cursor: "pointer" }}>First record (raw Creator values)</summary>
+              <pre className="aw-mono" style={{ margin: "6px 0 0", maxHeight: 220, overflow: "auto", whiteSpace: "pre-wrap", fontSize: "0.7rem" }}>
+                {JSON.stringify(syncInfo.sampleRecord, null, 2).slice(0, 6000)}
+              </pre>
+            </details>
+          )}
         </div>
       )}
 
