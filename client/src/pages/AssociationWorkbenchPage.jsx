@@ -807,6 +807,7 @@ export default function AssociationWorkbenchPage({ team }) {
                               whileHover={{ y: -3 }}
                               whileTap={{ scale: 0.985 }}
                               onClick={() => setSelectedDrilldown({ month, assignee: entry.assignee })}
+                              className={`aw-neon-card${isSelected ? " is-selected" : ""}`}
                               style={{
                                 position: "relative",
                                 display: "grid",
@@ -817,7 +818,8 @@ export default function AssociationWorkbenchPage({ team }) {
                                 padding: "14px 14px 12px",
                                 borderRadius: 14,
                                 background: isSelected ? "rgba(255, 138, 76, 0.14)" : "var(--bg-surface-soft)",
-                                border: `1px ${isUnassigned ? "dashed" : "solid"} ${isSelected ? "var(--accent-cyan)" : "var(--border-subtle)"}`,
+                                ["--neon"]: isSelected ? "var(--accent-cyan)" : dominant,
+                                borderStyle: isUnassigned ? "dashed" : "solid",
                                 color: "var(--text-primary)",
                                 textAlign: "left",
                                 cursor: "pointer",

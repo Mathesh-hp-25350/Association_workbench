@@ -861,3 +861,24 @@ h4 {
 .aw-acc-count { margin-left: auto; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .aw-acc-chev { flex-shrink: 0; color: var(--text-muted); transition: transform 0.25s ease; }
 .aw-acc-toggle[aria-expanded="true"] .aw-acc-chev { transform: rotate(180deg); }
+
+/* ---------- Neon-edged person cards ---------- */
+.aw-neon-card {
+  border: 1px solid color-mix(in srgb, var(--neon, var(--accent-cyan)) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--neon, var(--accent-cyan)) 10%, transparent),
+              0 0 16px -6px color-mix(in srgb, var(--neon, var(--accent-cyan)) 70%, transparent),
+              inset 0 0 18px -14px var(--neon, var(--accent-cyan));
+  transition: background 0.18s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+}
+.aw-neon-card:hover, .aw-neon-card:focus-visible {
+  border-color: var(--neon, var(--accent-cyan));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--neon, var(--accent-cyan)) 35%, transparent),
+              0 0 22px -3px color-mix(in srgb, var(--neon, var(--accent-cyan)) 85%, transparent),
+              inset 0 0 22px -12px var(--neon, var(--accent-cyan));
+}
+.aw-neon-card.is-selected { border-color: var(--neon); box-shadow: 0 0 0 2px color-mix(in srgb, var(--neon) 40%, transparent), 0 0 24px -2px var(--neon); }
+/* Lighter theme: softer glow, stronger line so edges still read on paper */
+[data-theme="light"] .aw-neon-card { border-color: color-mix(in srgb, var(--neon, var(--accent-cyan)) 65%, transparent); box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--neon, var(--accent-cyan)) 60%, transparent); }
+
+/* Month panels and cards: brighter edge in dark mode */
+[data-theme="dark"] .glass-card { border-color: rgba(255, 170, 120, 0.28); box-shadow: 0 0 0 1px rgba(255, 138, 76, 0.06), 0 0 28px -16px rgba(255, 138, 76, 0.55); }
