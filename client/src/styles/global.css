@@ -677,23 +677,3 @@ h4 {
 }
 
 /* cards reveal as they scroll into view (browsers that support scroll timelines) */
-
-
-/* Action column pinned to the right edge so Associate is always reachable without sideways scrolling */
-.aw-table th.aw-sticky-right,
-.aw-table td.aw-sticky-right {
-  position: sticky;
-  right: 0;
-  z-index: 3;
-  background: var(--bg-elevated);
-  box-shadow: -14px 0 14px -14px rgba(0, 0, 0, 0.55);
-  border-left: 1px dashed var(--perf);
-}
-.aw-table th.aw-sticky-right {
-  z-index: 4;
-  background: var(--table-head-bg);
-}
-.aw-table tbody tr:hover td.aw-sticky-right {
-  background: var(--bg-elevated);
-  box-shadow: -14px 0 14px -14px rgba(0, 0, 0, 0.55), inset 0 0 0 999px var(--table-row-hover);
-}

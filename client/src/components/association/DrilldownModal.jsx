@@ -358,7 +358,7 @@ export default function DrilldownModal({
                           </button>
                         </th>
                       ))}
-                      <th className="aw-sticky-right">Actions</th>
+                      
                     </tr>
                   </thead>
                   <tbody>
@@ -388,6 +388,20 @@ export default function DrilldownModal({
                                 <StatusBadge status={ticket.__category} label={ticket.__category} />
                               )}
                             </div>
+                              {ticket.__isPending && (
+                                <a
+                                  className="aw-btn aw-btn-primary"
+                                  href={buildAssociateUrl(ticket)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  title="Open the pre-filled Associate form in Zoho Creator"
+                                  style={{ marginTop: 6, padding: "4px 10px", fontSize: "0.74rem", textDecoration: "none", width: "100%" }}
+                                >
+                                  <Link2 size={13} />
+                                  Associate
+                                </a>
+                              )}
                           </td>
                           {visibleCols.map((col) => {
                             const val = displayValue(ticket, col);
@@ -416,26 +430,6 @@ export default function DrilldownModal({
                               </td>
                             );
                           })}
-                          <td className="aw-sticky-right" style={{ whiteSpace: "nowrap" }}>
-                            {ticket.__isPending && (
-                              <a
-                              className="aw-btn aw-btn-primary"
-                              href={buildAssociateUrl(ticket)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              title="Open the pre-filled Associate form in Zoho Creator"
-                              style={{ padding: "4px 10px", fontSize: "0.75rem", textDecoration: "none", marginRight: 6 }}
-                            >
-                              <Link2 size={13} />
-                              Associate
-                            </a>
-                            )}
-                            <span className="aw-btn aw-btn-ghost" style={{ padding: "4px 8px", fontSize: "0.75rem" }}>
-                              <Info size={13} />
-                              Details
-                            </span>
-                          </td>
                         </motion.tr>
                       ))
                     )}
