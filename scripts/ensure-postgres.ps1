@@ -153,8 +153,16 @@ if (Test-PgReady) {
 } else {
   Write-Step "Starting PostgreSQL on port $Port..."
   New-Item -ItemType Directory -Path $logDir -Force | Out-Null
-  $code = Invoke-Native (Join-Path $bin "pg_ctl.exe") @("start", "-D", $dataDir, "-o", "-p $Port -c listen_addresses=localhost", "-l", (Join-Path $logDir "postgres.log"), "-w", "-t", "90")
-  if ($code -ne 0) { throw "PostgreSQL did not start (exit $code). See logs\postgres.log." }
+  # pg_ctl leaves the server running in the background. Calling it through a PowerShell pipeline would wait forever
+  # for the server to close that pipe, so run it as its own process and wait only for pg_ctl itself.
+  $argLine = "start -D `"$dataDir`" -o `"-p $Port -c listen_addresses=localhost`" -l `"$(Join-Path $logDir 'postgres.log')`" -w -t 90"
+  $outFile = Join-Path $logDir "pg_ctl.out.log"
+  $errFile = Join-Path $logDir "pg_ctl.err.log"
+  $proc = Start-Process -FilePath (Join-Path $bin "pg_ctl.exe") -ArgumentList $argLine -NoNewWindow -PassThru `
+    -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+  $proc.WaitForExit()
+  if ($proc.ExitCode -ne 0) { throw "PostgreSQL did not start (exit $($proc.ExitCode)). See logs\postgres.log and logs\pg_ctl.err.log." }
+  for ($i = 0; $i -lt 30 -and -not (Test-PgReady); $i++) { Start-Sleep -Seconds 1 }
 }
 
 if ($StartOnly) { return }
