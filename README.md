@@ -149,3 +149,8 @@ to `.env`, installs npm packages, builds the client and starts the server. `run.
 
 The Settings and User Profile pages were removed. "Run Association" was replaced by **Run new snapshot**, which records the actual
 current ticket counts (history under *Snapshot History*).
+
+### Run in the background (no window)
+Run **`install-service.bat`** once from a normal (non-admin) window. It prepares everything (same as `run.bat`), then registers a hidden
+task that starts PostgreSQL + the app every time you log in to Windows and restarts the server if it crashes. Open `http://localhost:2404`.
+After pulling new code run `install-service.bat -Rebuild` (it restarts the app). `uninstall-service.bat` removes it. Log: `logs\workbench.log`.

@@ -9,10 +9,12 @@
 
   -Rebuild  Force a client rebuild (after pulling new code)
   -StopDb   Stop the local PostgreSQL and exit
+  -PrepareOnly  Do all the setup (database, packages, build) but do not start the server (used by install-service.bat)
 #>
 param(
   [switch]$Rebuild,
-  [switch]$StopDb
+  [switch]$StopDb,
+  [switch]$PrepareOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -71,6 +73,8 @@ if ($Rebuild -or -not (Test-Path -LiteralPath (Join-Path $root "client\dist\inde
   & $npm.Source --prefix client run build
   if ($LASTEXITCODE -ne 0) { throw "Client build failed." }
 }
+
+if ($PrepareOnly) { Write-Host "[Setup] Preparation finished."; return }
 
 Write-Host ""
 Write-Host "Starting server on http://localhost:2404  (Ctrl+C to stop; PostgreSQL keeps running - use: run.bat -StopDb)" -ForegroundColor Green
