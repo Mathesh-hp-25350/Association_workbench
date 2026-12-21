@@ -122,9 +122,14 @@ const API_TO_EXPORT_HEADER = {
   suptktzcid_osplatform: "OSPlatform",
   suptktmodzcid_modname: "Support Ticket Module",
   customer_description: "Customer Description",
-  suptktzcid_url: "Support Ticket URL",
-  suptktzcid_supticketurl: "Support Ticket URL",
+  suptktzcid_support_ticket_state: "Support Ticket State",
+  suptktzcid_fx_developer_involved: "Developer_Involved",
+  suptktzcid_threadscount: "ThreadsCount",
+  suptktzcid_url_for_navigation: "Support Ticket URL",
 };
+
+// Same normalisation the engine applies to headers: "SupTktZCID.SupTicketID" -> "suptktzcid_supticketid"
+const normalizeKey = (key) => String(key).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 
 function csvEscape(text) {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
@@ -146,12 +151,19 @@ export function recordsToCsv(records) {
       }
     });
   });
-  const headerLabel = (key) => {
-    if (key === "ID") return "Creator_Record_ID";
-    const mapped = API_TO_EXPORT_HEADER[String(key).toLowerCase()];
-    // Never rename onto a column the report already provides under that exact name
-    return mapped && !seen.has(mapped) ? mapped : key;
-  };
+  const usedTargets = new Set();
+  const labels = new Map();
+  headers.forEach((key) => {
+    let label = key === "ID" ? "Creator_Record_ID" : key;
+    const mapped = API_TO_EXPORT_HEADER[normalizeKey(key)];
+    // Never rename onto a column the report already has, or map two fields onto the same target
+    if (mapped && !seen.has(mapped) && !usedTargets.has(mapped)) {
+      label = mapped;
+      usedTargets.add(mapped);
+    }
+    labels.set(key, label);
+  });
+  const headerLabel = (key) => labels.get(key) ?? key;
   const lines = [headers.map((h) => csvEscape(headerLabel(h))).join(",")];
   records.forEach((record) => {
     lines.push(headers.map((h) => csvEscape(cellValue(record[h]))).join(","));
