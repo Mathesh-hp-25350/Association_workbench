@@ -160,9 +160,17 @@ if (Test-PgReady) {
   $errFile = Join-Path $logDir "pg_ctl.err.log"
   $proc = Start-Process -FilePath (Join-Path $bin "pg_ctl.exe") -ArgumentList $argLine -NoNewWindow -PassThru `
     -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+  $null = $proc.Handle   # PowerShell 5.1 only keeps the exit code if the handle was opened first
   $proc.WaitForExit()
-  if ($proc.ExitCode -ne 0) { throw "PostgreSQL did not start (exit $($proc.ExitCode)). See logs\postgres.log and logs\pg_ctl.err.log." }
-  for ($i = 0; $i -lt 30 -and -not (Test-PgReady); $i++) { Start-Sleep -Seconds 1 }
+  # The reliable test is whether the server answers, not pg_ctl's exit code
+  for ($i = 0; $i -lt 40 -and -not (Test-PgReady); $i++) { Start-Sleep -Seconds 1 }
+  if (-not (Test-PgReady)) {
+    $detail = ""
+    foreach ($f in @($errFile, (Join-Path $logDir "postgres.log"))) {
+      if (Test-Path -LiteralPath $f) { $detail += "`n--- $f ---`n" + ((Get-Content -LiteralPath $f -Tail 8) -join "`n") }
+    }
+    throw "PostgreSQL did not start on port $Port.$detail"
+  }
 }
 
 if ($StartOnly) { return }
