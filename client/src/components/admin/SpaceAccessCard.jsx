@@ -19,7 +19,7 @@ export default function SpaceAccessCard({
   accessConfigured,
   saving,
   onSave,
-  visibleSpaces = ["vmdr", "native"],
+  visibleSpaces = ["vmdr", "native", "endpoint"],
   title = "Space Access",
   saveLabel = "Save Access",
   description = null,
