@@ -2,6 +2,7 @@ import { appendAuditLog, readDb, updateCliq } from "../database/store.js";
 import { loadProcessedTeam } from "../association/associationService.js";
 import { ALLOWED_TEAMS } from "../uploads/csvManager.js";
 import { openToken } from "../creator/tokenVault.js";
+import { env } from "../config/env.js";
 
 const TEAM_LABEL = { vmdr: "VMDR", native: "Native", endpoint: "Endpoint Security" };
 const TICK_MS = 30 * 1000;
@@ -90,6 +91,20 @@ export function formatSummaryMessages(summary) {
 
 // Bot picture is fixed for every module: set CLIQ_BOT_IMAGE (public https image link, e.g. the Desk logo) in .env.
 const BOT_IMAGE = String(process.env.CLIQ_BOT_IMAGE || "").trim();
+/** Public address of the workbench (APP_BASE_URL, else the origin of the Zoho redirect URI). */
+function appBase() {
+  const explicit = String(process.env.APP_BASE_URL || "").trim().replace(/\/+$/, "");
+  if (explicit) return explicit;
+  try { return new URL(env.zohoRedirectUri).origin; } catch { return ""; }
+}
+const spaceLink = (team, person) => {
+  const base = appBase();
+  if (!base) return "";
+  const q = new URLSearchParams({ scope: "pending" });
+  if (person) q.set("person", person);
+  return `${base}/space/${team}?${q.toString()}`;
+};
+
 const DEFAULT_BOT_NAME = { vmdr: "VMDR Bot", native: "Native Bot", endpoint: "Endpoint Bot" };
 const MAX_TABLE_ROWS = 40;
 
@@ -101,7 +116,7 @@ function botIdentity(cfg = {}, team = "") {
 }
 
 /** Cliq message card: headline, KPI labels, share chart and ranking table (Cliq has no free HTML, cards are its rich format). */
-export function buildRichPayload(summary, cfg = {}, { simple = false } = {}) {
+export function buildRichPayload(summary, cfg = {}, { simple = false, links = true } = {}) {
   const label = TEAM_LABEL[summary.team] || summary.team;
   const period = `Last ${summary.months} month${summary.months > 1 ? "s" : ""} (since ${fmtDate(summary.start)})`;
   const rows = summary.rows;
@@ -125,7 +140,7 @@ export function buildRichPayload(summary, cfg = {}, { simple = false } = {}) {
       title: "Pending tickets by person",
       data: {
         headers: ["Rank", "Person", "Pending"],
-        rows: shown.map((r, i) => ({ Rank: String(i + 1), Person: r.person.toUpperCase(), Pending: String(r.count) })),
+        rows: shown.map((r, i) => ({ Rank: String(i + 1), Person: r.person.toUpperCase(), Pending: links && spaceLink(summary.team, r.person) ? `[${r.count}](${spaceLink(summary.team, r.person)})` : String(r.count) })),
       },
     });
   }
@@ -134,6 +149,7 @@ export function buildRichPayload(summary, cfg = {}, { simple = false } = {}) {
     bot: botIdentity(cfg, summary.team),
     card: { title: `${label} - Pending Ticket Summary`, theme: "modern-inline" },
     slides,
+    ...(links && spaceLink(summary.team) ? { buttons: [{ label: `Open ${label} in Workbench`, type: "+", action: { type: "open.url", data: { web: spaceLink(summary.team) } } }] } : {}),
   };
 }
 
@@ -156,13 +172,14 @@ export async function sendSummaryNow(team, actor = "cliq-bot") {
   const messages = formatSummaryMessages(summary);
   let mode = "card";
   let cardError = "";
-  const attempts = cfg.rich === false ? [] : [buildRichPayload(summary, cfg), buildRichPayload(summary, cfg, { simple: true })];
+  const attempts = cfg.rich === false ? [] : [buildRichPayload(summary, cfg), buildRichPayload(summary, cfg, { links: false }), buildRichPayload(summary, cfg, { simple: true, links: false })];
   let posted = false;
   for (const payload of attempts) {
     try {
       await postJson(webhookUrl, payload, cfg);
       posted = true;
-      if (payload === attempts[1]) mode = "card-simple";
+      if (payload === attempts[1]) mode = "card-no-links";
+      if (payload === attempts[2]) mode = "card-simple";
       break;
     } catch (err) {
       cardError = err.message;

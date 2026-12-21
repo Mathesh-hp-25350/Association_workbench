@@ -130,6 +130,16 @@ export default function AssociationWorkbenchPage({ team }) {
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState(null);
 
+  // Deep link from the Cliq summary: /space/<team>?person=<name>&scope=pending opens that person's pending tickets.
+  const personParam = searchParams.get("person") || "";
+  useEffect(() => {
+    if (!personParam && searchParams.get("scope") !== "pending") return;
+    setViewMode("explorer");
+    setRecordScope("pending");
+    if (personParam && personParam.toLowerCase() !== "unassigned") setTableSearch(personParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personParam]);
+
   const loadWorkspace = useCallback(
     async (targetTeam, forceRefresh = false) => {
       if (forceRefresh) setRefreshing(true);
