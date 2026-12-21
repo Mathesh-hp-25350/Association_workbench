@@ -1,5 +1,5 @@
 import ScrollArea from "../common/ScrollArea";
-import { useHoverAssociate } from "./HoverAssociate";
+import AssociateChip from "./HoverAssociate";
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -37,7 +37,6 @@ export default function DrilldownModal({
   onExportCsv,
   onExportTxt,
 }) {
-  const hover = useHoverAssociate();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ key: "created_at", dir: "desc" });
   const [page, setPage] = useState(1);
@@ -379,7 +378,6 @@ export default function DrilldownModal({
                           transition={{ duration: 0.16, delay: Math.min(0.2, i * 0.012) }}
                           onClick={() => onSelectTicket(ticket)}
                           style={{ cursor: "pointer" }}
-                          {...hover.bind(ticket)}
                         >
                           <td>
                             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -415,7 +413,14 @@ export default function DrilldownModal({
                                 style={{ maxWidth: 230, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                                 title={val}
                               >
+                                {col === "ticket_id" ? (
+                              <span className="aw-id-cell">
                                 {val || "-"}
+                                <AssociateChip ticket={ticket} />
+                              </span>
+                            ) : (
+                              val || "-"
+                            )}
                               </td>
                             );
                           })}
@@ -426,8 +431,6 @@ export default function DrilldownModal({
                 </table>
               </div>
             </ScrollArea>
-
-            {hover.popup}
 
             {/* Footer Pagination */}
             <div

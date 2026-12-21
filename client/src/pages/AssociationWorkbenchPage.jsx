@@ -1,4 +1,4 @@
-import { useHoverAssociate } from "../components/association/HoverAssociate";
+import AssociateChip from "../components/association/HoverAssociate";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -99,7 +99,6 @@ export default function AssociationWorkbenchPage({ team }) {
   const { pushToast } = useToast();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const hover = useHoverAssociate();
 
   const ticketQueryParam = searchParams.get("ticket") || "";
 
@@ -1250,7 +1249,6 @@ export default function AssociationWorkbenchPage({ team }) {
                       key={`${ticket.ticket_id}-${i}`}
                       onClick={() => setSelectedTicket(ticket)}
                       style={{ cursor: "pointer" }}
-                      {...hover.bind(ticket)}
                     >
                       <td>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -1289,7 +1287,14 @@ export default function AssociationWorkbenchPage({ team }) {
                             style={{ maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                             title={val}
                           >
-                            {val || "-"}
+                            {col === "ticket_id" ? (
+                              <span className="aw-id-cell">
+                                {val || "-"}
+                                <AssociateChip ticket={ticket} />
+                              </span>
+                            ) : (
+                              val || "-"
+                            )}
                           </td>
                         );
                       })}
@@ -1299,8 +1304,6 @@ export default function AssociationWorkbenchPage({ team }) {
               </tbody>
             </table>
           </div>
-
-          {hover.popup}
 
           {/* Pagination */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>

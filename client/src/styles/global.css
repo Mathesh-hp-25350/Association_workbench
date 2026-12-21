@@ -677,3 +677,46 @@ h4 {
 }
 
 /* cards reveal as they scroll into view (browsers that support scroll timelines) */
+
+/* Row-level Associate action: revealed on row hover / keyboard focus, always visible on touch and narrow screens */
+.aw-id-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.aw-row-assoc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: #fff;
+  background: var(--brand-grad);
+  box-shadow: 0 8px 18px -8px var(--brand-glow);
+  opacity: 0;
+  transform: translateX(-6px) scale(0.96);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.aw-table tbody tr:hover .aw-row-assoc,
+.aw-table tbody tr:focus-within .aw-row-assoc,
+.aw-row-assoc:focus-visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition-delay: 0.3s; /* small dwell so it does not flicker while scanning rows */
+}
+
+@media (hover: none), (max-width: 900px) {
+  .aw-row-assoc {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
