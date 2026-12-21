@@ -24,8 +24,9 @@ export default function AuthGate() {
         initial={{ opacity: 0, y: 40, rotate: -2.5, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 140, damping: 16 }}
-        style={{ width: "min(760px, 100%)", display: "flex", flexWrap: "wrap", filter: "drop-shadow(0 30px 40px rgba(0,0,0,0.35))" }}
+        style={{ width: "min(760px, 100%)" }}
       >
+       <div className="aw-float" style={{ display: "flex", flexWrap: "wrap", filter: "drop-shadow(0 30px 40px rgba(0,0,0,0.35))" }}>
         {/* Main stub */}
         <div
           className="glass-card"
@@ -162,6 +163,7 @@ export default function AuthGate() {
             HttpOnly session
           </div>
         </div>
+       </div>
       </motion.div>
     </div>
   );

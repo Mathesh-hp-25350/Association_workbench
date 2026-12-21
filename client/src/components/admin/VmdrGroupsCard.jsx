@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Check, Pencil, Plus, Save, Trash2, Users, X } from "lucide-react";
 import { normalizeName } from "@shared/associationEngine";
 import GlassCard from "../common/GlassCard";
+import PersonTag from "./PersonTag";
 
 const SECTIONS = ["Patch", "Vulnerability"];
 
@@ -107,18 +108,7 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
               {sectionGroups.map((group) => {
                 const editing = editingId === group.id;
                 return (
-                  <div
-                    key={group.id}
-                    style={{
-                      padding: 12,
-                      borderRadius: 12,
-                      background: "var(--bg-surface-deep)",
-                      border: "1px solid var(--border-subtle)",
-                      display: "grid",
-                      gap: 8,
-                      alignContent: "start",
-                    }}
-                  >
+                  <div key={group.id} className="aw-group-card" data-section={group.section}>
                     {editing ? (
                       <>
                         <input className="aw-input" placeholder="Group label" value={editForm.label} onChange={(e) => setEditForm((p) => ({ ...p, label: e.target.value }))} />
@@ -141,10 +131,13 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
                     ) : (
                       <>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                          <div>
-                            <div style={{ fontSize: "0.84rem", fontWeight: 700 }}>{group.label}</div>
-                            <div className="aw-mono" style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
-                              assignee: {group.assignee}
+                          <div className="aw-group-owner">
+                            <PersonTag name={group.assignee} />
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontFamily: "var(--font-display)", fontSize: "0.9rem", fontWeight: 700 }}>{group.label}</div>
+                              <div className="aw-mono" style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
+                                owner · {group.developers.length} developer{group.developers.length === 1 ? "" : "s"}
+                              </div>
                             </div>
                           </div>
                           <div style={{ display: "flex", gap: 4 }}>
@@ -152,19 +145,9 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
                             <button type="button" className="aw-btn aw-btn-ghost" title="Delete group" style={{ color: "var(--accent-rose)" }} onClick={() => removeGroup(group.id)}><Trash2 size={13} /></button>
                           </div>
                         </div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, maxHeight: 150, overflowY: "auto" }}>
+                        <div className="aw-group-devs">
                           {group.developers.map((name) => (
-                            <span key={name} className="aw-badge aw-badge-cyan aw-mono" style={{ gap: 5 }}>
-                              {name}
-                              <button
-                                type="button"
-                                title="Remove developer"
-                                onClick={() => removeDeveloper(group.id, name)}
-                                style={{ background: "transparent", border: "none", color: "var(--accent-rose)", cursor: "pointer", padding: 0, display: "grid" }}
-                              >
-                                <Trash2 size={10} />
-                              </button>
-                            </span>
+                            <PersonTag key={name} name={name} onRemove={() => removeDeveloper(group.id, name)} />
                           ))}
                         </div>
                       </>

@@ -17,6 +17,7 @@ import { pageVariants } from "../animations/variants";
 import AutoSyncCard from "../components/admin/AutoSyncCard";
 import CliqBotCard from "../components/admin/CliqBotCard";
 import SpaceAccessCard from "../components/admin/SpaceAccessCard";
+import PersonTag from "../components/admin/PersonTag";
 import VmdrGroupsCard from "../components/admin/VmdrGroupsCard";
 import { getAssigneeOptions } from "../utils/assigneeOptions";
 import SupportCalendarPanel from "../components/association/SupportCalendarPanel";
@@ -528,63 +529,45 @@ export default function AdminPanelPage() {
             </button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+          <div className="aw-roster-grid">
             {[
-              { title: "Native Debugger Names", field: "nativeDebuggerNames", inputKey: "nativeDbg", space: "native" },
-              { title: "Native Developer Names", field: "nativeAssigneeNames", inputKey: "nativeDev", space: "native" },
-              { title: "VMDR Debugger Names", field: "vmdrDebuggerNames", inputKey: "vmdrDbg", space: "vmdr" },
-              { title: "Endpoint Debugger Names", field: "endpointDebuggerNames", inputKey: "endpointDbg", space: "endpoint" },
-              { title: "Endpoint Developer Names", field: "endpointAssigneeNames", inputKey: "endpointDev", space: "endpoint" },
-            ].filter((section) => manages(section.space)).map((section) => (
-              <div
-                key={section.field}
-                style={{
-                  padding: 14,
-                  borderRadius: 12,
-                  background: "var(--bg-surface-deep)",
-                  border: "1px solid var(--border-subtle)",
-                  display: "grid",
-                  gap: 10,
-                  alignContent: "start",
-                }}
-              >
-                <div style={{ fontSize: "0.84rem", fontWeight: 700 }}>{section.title}</div>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <input
-                    className="aw-input"
-                    placeholder="Add username..."
-                    value={newInputs[section.inputKey]}
-                    onChange={(e) => setNewInputs((p) => ({ ...p, [section.inputKey]: e.target.value }))}
-                    onKeyDown={(e) => e.key === "Enter" && addName(section.field, section.inputKey)}
-                  />
-                  <button
-                    type="button"
-                    className="aw-btn aw-btn-secondary"
-                    onClick={() => addName(section.field, section.inputKey)}
-                  >
-                    <Plus size={14} />
-                  </button>
+              { title: "Native Debugger Names", field: "nativeDebuggerNames", inputKey: "nativeDbg", space: "native", role: "Debuggers" },
+              { title: "Native Developer Names", field: "nativeAssigneeNames", inputKey: "nativeDev", space: "native", role: "Developers" },
+              { title: "VMDR Debugger Names", field: "vmdrDebuggerNames", inputKey: "vmdrDbg", space: "vmdr", role: "Debuggers" },
+              { title: "Endpoint Debugger Names", field: "endpointDebuggerNames", inputKey: "endpointDbg", space: "endpoint", role: "Debuggers" },
+              { title: "Endpoint Developer Names", field: "endpointAssigneeNames", inputKey: "endpointDev", space: "endpoint", role: "Developers" },
+            ].filter((section) => manages(section.space)).map((section) => {
+              const names = editableConfig[section.field] || [];
+              return (
+                <div key={section.field} className="aw-roster-card" data-space={section.space}>
+                  <div className="aw-roster-head">
+                    <div>
+                      <div className="aw-roster-sub aw-mono">{section.space}</div>
+                      <div className="aw-roster-title">{section.title}</div>
+                    </div>
+                    <div className="aw-roster-count" title={`${names.length} ${section.role.toLowerCase()}`}>{names.length}</div>
+                  </div>
+                  <div className="aw-roster-add">
+                    <input
+                      className="aw-input"
+                      placeholder="Add username..."
+                      value={newInputs[section.inputKey]}
+                      onChange={(e) => setNewInputs((p) => ({ ...p, [section.inputKey]: e.target.value }))}
+                      onKeyDown={(e) => e.key === "Enter" && addName(section.field, section.inputKey)}
+                    />
+                    <button type="button" className="aw-btn aw-btn-secondary" onClick={() => addName(section.field, section.inputKey)}>
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                  <div className="aw-roster-list">
+                    {names.map((name) => (
+                      <PersonTag key={name} name={name} onRemove={() => removeName(section.field, name)} />
+                    ))}
+                    {names.length === 0 && <div className="aw-roster-empty">No {section.role.toLowerCase()} added yet.</div>}
+                  </div>
                 </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, maxHeight: 190, overflowY: "auto" }}>
-                  {(editableConfig[section.field] || []).map((name) => (
-                    <span
-                      key={name}
-                      className="aw-badge aw-badge-cyan aw-mono"
-                      style={{ gap: 6 }}
-                    >
-                      {name}
-                      <button
-                        type="button"
-                        onClick={() => removeName(section.field, name)}
-                        style={{ background: "transparent", border: "none", color: "var(--accent-rose)", cursor: "pointer", padding: 0, display: "grid" }}
-                      >
-                        <Trash2 size={11} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </GlassCard>
       )}
