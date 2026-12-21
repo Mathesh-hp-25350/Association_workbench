@@ -4,13 +4,29 @@
 export const ASSOCIATE_FORM_URL =
   "https://creatorapp.zoho.in/adventnetwebmaster/unified-rmt/form-perma/Associate_Issues_Form";
 
-function formatCreatedTime(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+function formatDate(d) {
   const pad = (n) => String(n).padStart(2, "0");
   const h24 = d.getHours();
   const h12 = h24 % 12 || 12;
   return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()} ${pad(h12)}:${pad(d.getMinutes())} ${h24 < 12 ? "AM" : "PM"}`;
+}
+
+// The export's TicketCreatedTime ("25-Mar-2026 07:37:26") is UTC; the Creator form expects IST (+5:30).
+function formatCreatedTime(ticket) {
+  const m = String(ticket._raw?.ticketcreatedtime || "").match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})\s+(\d{1,2}):(\d{2})/);
+  const mon = m ? MONTHS.indexOf(m[2].toLowerCase()) : -1;
+  if (m && mon >= 0) {
+    const utc = Date.UTC(Number(m[3]), mon, Number(m[1]), Number(m[4]), Number(m[5]));
+    const ist = new Date(utc + 330 * 60000);
+    const pad = (n) => String(n).padStart(2, "0");
+    const h24 = ist.getUTCHours();
+    const h12 = h24 % 12 || 12;
+    return `${pad(ist.getUTCMonth() + 1)}/${pad(ist.getUTCDate())}/${ist.getUTCFullYear()} ${pad(h12)}:${pad(ist.getUTCMinutes())} ${h24 < 12 ? "AM" : "PM"}`;
+  }
+  const d = new Date(ticket.created_at);
+  return Number.isNaN(d.getTime()) ? "" : formatDate(d);
 }
 
 export function getCaseId(ticket) {
@@ -18,20 +34,20 @@ export function getCaseId(ticket) {
   return m ? m[1] : "";
 }
 
-export function buildAssociateUrl(ticket, preferredDeveloper = "") {
-  const devs = ticket.developers || [];
-  const developer = devs.includes(preferredDeveloper) ? preferredDeveloper : devs[0] || "";
-  const raw = ticket._raw || {};
+export function buildAssociateUrl(ticket) {
+  // All developers on the ticket, ';'-separated, as the form expects
+  const developer = [...new Set(ticket.developers || [])].join(";");
   const q = (v) => `'${v}'`;
   const parts = [
     ["Desk_Ticket_ID", ticket.ticket_id, false],
-    ["Sup_tkt_classification", raw.supttktclassification || "", true, "="],
+    ["Sup_tkt_classification", ticket.ticket_classification, true, "="],
     ["Developers_Involed", developer, true],
     ["CASEID", getCaseId(ticket), false],
     ["Status", ticket.support_ticket_status || ticket.status, false],
     ["Desk_Department", ticket.department, true],
-    ["Ticket_Created_Time", formatCreatedTime(ticket.created_at), true],
+    ["Ticket_Created_Time", formatCreatedTime(ticket), true],
     ["Desk_Modules", ticket.module, true],
+    ["Desk_Build_Number", ticket._raw?.deskbuildnumber || ticket._raw?.build_number || "0", false],
   ]
     .filter(([, value]) => String(value || "").trim())
     .map(([key, value, quoted, sep]) => `${key}${sep || ":"}${quoted ? q(String(value).trim()) : String(value).trim()}`);
@@ -39,6 +55,9 @@ export function buildAssociateUrl(ticket, preferredDeveloper = "") {
   const encoded = encodeURIComponent(parts.join(","))
     .replace(/%3A/g, ":")
     .replace(/%2C/g, ",")
-    .replace(/%3D/g, "=");
+    .replace(/%3D/g, "=")
+    .replace(/%2F/g, "/")
+    .replace(/%3B/g, ";")
+    .replace(/'/g, "%27");
   return `${ASSOCIATE_FORM_URL}?Quick_Association_Raw_Data=${encoded}`;
 }

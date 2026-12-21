@@ -205,7 +205,7 @@ export default function MyTicketsPage() {
                           )}
                           <a
                             className="aw-btn aw-btn-primary"
-                            href={buildAssociateUrl(ticket, viewAs)}
+                            href={buildAssociateUrl(ticket)}
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{ marginLeft: 6, textDecoration: "none" }}
