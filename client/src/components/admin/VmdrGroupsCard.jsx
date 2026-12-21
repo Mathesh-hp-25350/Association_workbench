@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, Pencil, Plus, Save, Trash2, Users, X } from "lucide-react";
+import { Check, ChevronDown, Pencil, Plus, Save, Trash2, Users, X } from "lucide-react";
 import { normalizeName } from "@shared/associationEngine";
 import GlassCard from "../common/GlassCard";
 import PersonTag from "./PersonTag";
@@ -16,6 +16,7 @@ const parseNames = (raw) =>
 export default function VmdrGroupsCard({ groups, saving, onSave }) {
   const [draft, setDraft] = useState([]);
   const [editingId, setEditingId] = useState(null);
+  const [openId, setOpenId] = useState(null);
   const [editForm, setEditForm] = useState({ label: "", assignee: "", developers: "", section: "Patch" });
   const [form, setForm] = useState({ label: "", assignee: "", developers: "", section: "Patch" });
 
@@ -104,7 +105,7 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
                 {sectionGroups.length} group{sectionGroups.length === 1 ? "" : "s"}
               </span>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", alignItems: "start", gap: 12 }}>
               {sectionGroups.map((group) => {
                 const editing = editingId === group.id;
                 return (
@@ -130,24 +131,28 @@ export default function VmdrGroupsCard({ groups, saving, onSave }) {
                       </>
                     ) : (
                       <>
-                        <div className="aw-group-head">
-                          <PersonTag name={group.assignee} avatarOnly />
-                          <div className="aw-group-title">
-                            <div className="aw-group-label">{group.label}</div>
-                            <div className="aw-mono aw-group-meta">
-                              {group.assignee} · {group.developers.length} dev{group.developers.length === 1 ? "" : "s"}
-                            </div>
-                          </div>
+                        <div className="aw-acc-head">
+                          <button type="button" className="aw-acc-toggle" aria-expanded={openId === group.id} onClick={() => setOpenId(openId === group.id ? null : group.id)}>
+                            <PersonTag name={group.assignee} avatarOnly />
+                            <span className="aw-group-title">
+                              <span className="aw-group-label">{group.label}</span>
+                              <span className="aw-mono aw-group-meta">{group.assignee}</span>
+                            </span>
+                            <span className="aw-acc-count">{group.developers.length}</span>
+                            <ChevronDown size={16} className="aw-acc-chev" />
+                          </button>
                           <div className="aw-group-actions">
                             <button type="button" className="aw-btn aw-btn-ghost" title="Edit group" onClick={() => startEdit(group)}><Pencil size={13} /></button>
                             <button type="button" className="aw-btn aw-btn-ghost" title="Delete group" style={{ color: "var(--accent-rose)" }} onClick={() => removeGroup(group.id)}><Trash2 size={13} /></button>
                           </div>
                         </div>
-                        <div className="aw-group-devs">
-                          {group.developers.map((name) => (
-                            <PersonTag key={name} name={name} onRemove={() => removeDeveloper(group.id, name)} />
-                          ))}
-                        </div>
+                        {openId === group.id && (
+                          <div className="aw-group-devs">
+                            {group.developers.map((name) => (
+                              <PersonTag key={name} name={name} onRemove={() => removeDeveloper(group.id, name)} />
+                            ))}
+                          </div>
+                        )}
                       </>
                     )}
                   </div>

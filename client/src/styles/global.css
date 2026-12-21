@@ -818,3 +818,46 @@ h4 {
 .aw-group-label { font-family: var(--font-display); font-weight: 700; font-size: 0.92rem; line-height: 1.25; overflow-wrap: anywhere; }
 .aw-group-meta { font-size: 0.68rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aw-group-actions { display: flex; gap: 2px; flex-shrink: 0; }
+
+/* ---------- Roster directory (tabs + searchable grid) ---------- */
+.aw-dir { --accent: #ff8a4c; display: grid; gap: 14px; min-width: 0; }
+.aw-dir[data-space="vmdr"] { --accent: #2dd4a8; }
+.aw-dir[data-space="endpoint"] { --accent: #8b7cff; }
+.aw-dir-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.aw-dir-tab {
+  --accent: #ff8a4c; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--border-subtle); background: var(--bg-surface-deep); color: var(--text-secondary);
+  font: 600 0.76rem var(--font-body, inherit); cursor: pointer; transition: all 0.2s ease;
+}
+.aw-dir-tab[data-space="vmdr"] { --accent: #2dd4a8; }
+.aw-dir-tab[data-space="endpoint"] { --accent: #8b7cff; }
+.aw-dir-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.aw-dir-tab b { font-family: var(--font-mono); font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.aw-dir-tab:hover { border-color: var(--accent); }
+.aw-dir-tab.is-active { background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface-deep)); border-color: var(--accent); color: var(--text-primary); }
+.aw-dir-tools { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+.aw-dir-search {
+  flex: 1 1 220px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--border-subtle); background: var(--bg-surface-deep); color: var(--text-muted);
+}
+.aw-dir-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); padding: 10px 0; font: inherit; font-size: 0.85rem; }
+.aw-dir-add { flex: 1 1 260px; display: flex; gap: 6px; }
+.aw-dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 8px; }
+.aw-dir-item {
+  display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 8px 8px 10px; border-radius: 12px;
+  background: var(--bg-surface-deep); border: 1px solid var(--border-subtle); border-left: 3px solid hsl(var(--h) 65% 50%);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.aw-dir-item:hover { transform: translateY(-2px); border-color: hsl(var(--h) 65% 50%); }
+.aw-dir-av { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; font-size: 0.64rem; font-weight: 800; color: #fff; background: hsl(var(--h) 65% 48%); }
+.aw-dir-name { flex: 1; min-width: 0; font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aw-dir-x { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s ease; }
+.aw-dir-x:hover { background: rgba(251, 111, 132, 0.18); color: var(--accent-rose); }
+
+/* ---------- Group accordion ---------- */
+.aw-acc-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.aw-acc-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left; font: inherit; }
+.aw-acc-toggle .aw-group-title { display: grid; }
+.aw-acc-count { margin-left: auto; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.aw-acc-chev { flex-shrink: 0; color: var(--text-muted); transition: transform 0.25s ease; }
+.aw-acc-toggle[aria-expanded="true"] .aw-acc-chev { transform: rotate(180deg); }
