@@ -88,7 +88,7 @@ export default function DataManagementPage() {
         <div>
           <h2 style={{ margin: 0, fontSize: "1.35rem", fontWeight: 700 }}>CSV Data Management</h2>
           <p style={{ margin: "4px 0 0", fontSize: "0.86rem", color: "var(--text-secondary)" }}>
-            Upload, validate, and atomically store <code>native.csv</code> and <code>vmdr.csv</code> into the shared dataset store without manual file copying.
+            Upload, validate, and atomically store <code>native.csv</code>, <code>vmdr.csv</code> and <code>endpoint.csv</code> into the shared dataset store without manual file copying.
           </p>
         </div>
 
@@ -152,6 +152,15 @@ export default function DataManagementPage() {
           expectedFilename="native.csv"
           datasetStatus={datasets.native}
           isAdmin={managedSpaces.includes("native")}
+          onUploadSuccess={loadStatus}
+          onRequestAdmin={() => setElevateOpen(true)}
+        />}
+        {spaces.includes("endpoint") && <CsvUploadCard
+          team="endpoint"
+          title="Endpoint Security Dataset"
+          expectedFilename="endpoint.csv"
+          datasetStatus={datasets.endpoint}
+          isAdmin={managedSpaces.includes("endpoint")}
           onUploadSuccess={loadStatus}
           onRequestAdmin={() => setElevateOpen(true)}
         />}

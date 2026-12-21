@@ -55,7 +55,7 @@ export const api = {
   getDashboard: () => request("/api/dashboard"),
   getWorkspace: (team, refresh = false) =>
     request(`/api/association/workspace/${encodeURIComponent(team)}${refresh ? "?refresh=1" : ""}`),
-  runAssociation: (teams = ["native", "vmdr"], triggerType = "manual") =>
+  runAssociation: (teams = ["native", "vmdr", "endpoint"], triggerType = "manual") =>
     request("/api/association/run", {
       method: "POST",
       body: JSON.stringify({ teams, triggerType }),

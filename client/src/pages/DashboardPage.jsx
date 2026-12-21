@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Hourglass,
+  ShieldCheck,
   Cpu,
   Database,
   Layers,
@@ -73,6 +74,7 @@ export default function DashboardPage() {
   const [trendMetric, setTrendMetric] = useState("Total"); // Total | Pending
   const hasVmdr = spaces.includes("vmdr");
   const hasNative = spaces.includes("native");
+  const hasEndpoint = spaces.includes("endpoint");
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -97,7 +99,7 @@ export default function DashboardPage() {
   const handleRunAssociation = async () => {
     setRunning(true);
     try {
-      const res = await api.runAssociation(isAdmin ? ["native", "vmdr"] : managedSpaces, "snapshot");
+      const res = await api.runAssociation(isAdmin ? ["native", "vmdr", "endpoint"] : managedSpaces, "snapshot");
       setData(res.overview);
       pushToast({
         type: "success",
@@ -141,7 +143,13 @@ export default function DashboardPage() {
       Developer: dist.categorySplit?.vmdr?.developer || 0,
       Support: dist.categorySplit?.vmdr?.support || 0,
     },
-  ].filter((row) => (row.name === "VMDR" ? hasVmdr : hasNative));
+    {
+      name: "Endpoint",
+      Debugger: dist.categorySplit?.endpoint?.debugger || 0,
+      Developer: dist.categorySplit?.endpoint?.developer || 0,
+      Support: dist.categorySplit?.endpoint?.support || 0,
+    },
+  ].filter((row) => (row.name === "VMDR" ? hasVmdr : row.name === "Endpoint" ? hasEndpoint : hasNative));
 
   const kpiCards = [
     {
@@ -161,6 +169,24 @@ export default function DashboardPage() {
       sub: "Loaded from shared vmdr.csv",
       trend: null,
       show: hasVmdr,
+    },
+    {
+      title: "Total Endpoint Security Tickets",
+      value: kpis.totalEndpointTickets || 0,
+      icon: ShieldCheck,
+      accent: "#14b8a6",
+      sub: "Loaded from shared endpoint.csv",
+      trend: null,
+      show: hasEndpoint,
+    },
+    {
+      title: "Total Tickets Pending in Endpoint Security",
+      value: kpis.pendingEndpointTickets || 0,
+      icon: Hourglass,
+      accent: "#f59e0b",
+      sub: "Endpoint tickets with no association ID",
+      trend: null,
+      show: hasEndpoint,
     },
     {
       title: "Total Tickets Pending in VMDR",
@@ -222,6 +248,7 @@ export default function DashboardPage() {
   const trendSeries = [
     hasVmdr && { key: `vmdr${trendMetric}`, name: `VMDR ${trendMetric.toLowerCase()}`, color: "#6366f1" },
     hasNative && { key: `native${trendMetric}`, name: `Native ${trendMetric.toLowerCase()}`, color: "#38bdf8" },
+    hasEndpoint && { key: `endpoint${trendMetric}`, name: `Endpoint ${trendMetric.toLowerCase()}`, color: "#14b8a6" },
   ].filter(Boolean);
 
   return (
@@ -251,8 +278,8 @@ export default function DashboardPage() {
           <button
             type="button"
             className="aw-btn aw-btn-secondary"
-            onClick={() => navigate(`/space/${hasVmdr ? "vmdr" : "native"}`)}
-            disabled={!hasVmdr && !hasNative}
+            onClick={() => navigate(`/space/${hasVmdr ? "vmdr" : hasNative ? "native" : "endpoint"}`)}
+            disabled={!hasVmdr && !hasNative && !hasEndpoint}
           >
             Open Workbench
           </button>
@@ -429,7 +456,7 @@ export default function DashboardPage() {
               </ResponsiveContainer>
             </div>
           ) : (
-            <EmptyChartState message="No tickets loaded yet. Upload native.csv and vmdr.csv in Data Management." />
+            <EmptyChartState message="No tickets loaded yet. Upload native.csv, vmdr.csv or endpoint.csv in Data Management." />
           )}
         </GlassCard>
 
@@ -534,6 +561,7 @@ export default function DashboardPage() {
                   <Tooltip content={<ChartTooltip />} />
                   <Area type="monotone" dataKey="native" name="Native" stroke="#38bdf8" fill="url(#gradNative)" strokeWidth={2} />
                   <Area type="monotone" dataKey="vmdr" name="VMDR" stroke="#6366f1" fill="url(#gradVmdr)" strokeWidth={2} />
+                  {hasEndpoint && <Area type="monotone" dataKey="endpoint" name="Endpoint" stroke="#14b8a6" fill="none" strokeWidth={2} />}
                 </AreaChart>
               </ResponsiveContainer>
             </div>

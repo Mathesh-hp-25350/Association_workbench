@@ -30,7 +30,7 @@ export function normalizeAccessEntry(value) {
 
 export function normalizeTeamAccess(input) {
   const clean = (list) => [...new Set((Array.isArray(list) ? list : []).map(normalizeAccessEntry).filter(Boolean))];
-  return { vmdr: clean(input?.vmdr), native: clean(input?.native) };
+  return { vmdr: clean(input?.vmdr), native: clean(input?.native), endpoint: clean(input?.endpoint) };
 }
 
 export const DEFAULT_AUTO_SYNC = {
@@ -38,7 +38,7 @@ export const DEFAULT_AUTO_SYNC = {
   mode: "interval", // interval | times
   intervalMinutes: 60,
   times: ["09:00"],
-  teams: ["vmdr", "native"],
+  teams: ["vmdr", "native", "endpoint"],
   tokenEnc: "",
   configuredBy: "",
   nextRunAt: null,
@@ -53,8 +53,8 @@ function emptyDb() {
   return {
     autoSync: { ...DEFAULT_AUTO_SYNC },
     runtimeConfig: buildNormalizedConfig(DEFAULT_SHARED_CONFIG),
-    teamAccess: { vmdr: [], native: [] },
-    spaceAdmins: { vmdr: [], native: [] },
+    teamAccess: { vmdr: [], native: [], endpoint: [] },
+    spaceAdmins: { vmdr: [], native: [], endpoint: [] },
     uploadHistory: [],
     associationRuns: [],
     auditLogs: [],

@@ -93,6 +93,8 @@ export const env = {
   creatorReports: {
     vmdr: String(process.env.CREATOR_REPORT_VMDR || "PV_SupportTktYetProcess").trim(),
     native: String(process.env.CREATOR_REPORT_NATIVE || "Agent_Remote_Notification_Tkt_Yet_To_Process").trim(),
+    // Set CREATOR_REPORT_ENDPOINT in .env to the Creator report link name for Endpoint Security.
+    endpoint: String(process.env.CREATOR_REPORT_ENDPOINT || "").trim(),
   },
   creatorFieldConfig: String(process.env.CREATOR_FIELD_CONFIG || "all").trim(),
   creatorMaxRecords: Math.min(1000, Math.max(1, Number(process.env.CREATOR_MAX_RECORDS || 1000))),

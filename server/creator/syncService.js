@@ -17,7 +17,7 @@ function userError(message, statusCode, code) {
 
 /** Pulls one team's report from Zoho Creator and (unless dryRun) replaces its CSV after validation. */
 export async function syncTeamFromCreator({ team, token, actor, dryRun = false }) {
-  if (!ALLOWED_TEAMS[team]) throw userError("Invalid dataset target. Expected 'native' or 'vmdr'.", 400, "SYNC_BAD_TEAM");
+  if (!ALLOWED_TEAMS[team]) throw userError("Invalid dataset target. Expected 'native', 'vmdr' or 'endpoint'.", 400, "SYNC_BAD_TEAM");
   if (syncing.has(team)) throw userError(`A ${team.toUpperCase()} sync is already running.`, 409, "SYNC_BUSY");
   syncing.add(team);
   try {

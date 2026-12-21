@@ -24,7 +24,7 @@ function NoSpaceAccess() {
       <div style={{ maxWidth: 460 }}>
         <h2 style={{ margin: "0 0 8px" }}>No space access</h2>
         <p style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-          Your account has not been added to the VMDR or Native space yet. Ask an administrator to add you
+          Your account has not been added to the VMDR, Native or Endpoint Security space yet. Ask an administrator to add you
           from the Admin Panel, then reload.
         </p>
       </div>
@@ -35,7 +35,7 @@ function NoSpaceAccess() {
 function SpaceRoute() {
   const { team } = useParams();
   const { spaces } = useAuth();
-  if (!["vmdr", "native"].includes(team)) return <Navigate to="/" replace />;
+  if (!["vmdr", "native", "endpoint"].includes(team)) return <Navigate to="/" replace />;
   if (!spaces.includes(team)) {
     return spaces.length ? <Navigate to={`/space/${spaces[0]}`} replace /> : <NoSpaceAccess />;
   }

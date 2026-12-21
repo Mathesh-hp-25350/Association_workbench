@@ -69,6 +69,9 @@ const requireSpace = (team) => (req, res, next) =>
 app.get(["/shared-data/native.csv", "/native.csv"], requireAuth, requireSpace("native"), (_req, res) => {
   streamProtectedCsv("native", res);
 });
+app.get(["/shared-data/endpoint.csv", "/endpoint.csv"], requireAuth, requireSpace("endpoint"), (_req, res) => {
+  streamProtectedCsv("endpoint", res);
+});
 app.get(["/shared-data/vmdr.csv", "/vmdr.csv"], requireAuth, requireSpace("vmdr"), (_req, res) => {
   streamProtectedCsv("vmdr", res);
 });

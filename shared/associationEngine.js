@@ -6,6 +6,9 @@
  */
 
 export const DEFAULT_SHARED_CONFIG = {
+  // Endpoint Security uses Native-style routing (debugger -> developer -> support); rosters start empty.
+  endpointDebuggerNames: [],
+  endpointAssigneeNames: [],
   nativeDebuggerNames: [
     "giri.r",
     "jayamurugan.rp",
@@ -110,6 +113,7 @@ export const DEFAULT_SHARED_CONFIG = {
     },
   ],
   supportSplitRules: {
+    endpoint: {},
     native: {
       "2026-01": [
         { start: 1, end: 5, assignee: "aravindsiva.s" },
@@ -324,6 +328,15 @@ export const VMDR_DEVELOPER_GROUPS_FROM_NOVEMBER_2026 = VMDR_DEVELOPER_GROUPS_FR
   .filter((group) => group.developers.length);
 
 export const TEAM_CONFIG = {
+  endpoint: {
+    label: "Endpoint Security Team",
+    subtabs: [
+      { id: "endpoint_overall", label: "Overall Pending" },
+      { id: "endpoint_debugger", label: "Debugger Involved" },
+      { id: "endpoint_developer", label: "Developer Involved" },
+      { id: "endpoint_support", label: "Support Involved" },
+    ],
+  },
   native: {
     label: "Native Team",
     subtabs: [
@@ -723,8 +736,8 @@ export function shortMonthLabel(month) {
 }
 
 export function normalizeSupportRules(rules) {
-  const out = { native: {}, vmdr: {} };
-  ["native", "vmdr"].forEach((team) => {
+  const out = { native: {}, vmdr: {}, endpoint: {} };
+  ["native", "vmdr", "endpoint"].forEach((team) => {
     const teamRules = (rules && rules[team]) || {};
     Object.keys(teamRules).forEach((month) => {
       const clean = (teamRules[month] || [])
@@ -789,6 +802,8 @@ export function normalizeCurrentVmdrGroups(groups) {
 export function buildNormalizedConfig(inputConfig = {}) {
   const nativeDebuggerNames = [...new Set((inputConfig.nativeDebuggerNames || DEFAULT_SHARED_CONFIG.nativeDebuggerNames).map(normalizeName).filter(Boolean))];
   const nativeAssigneeNames = [...new Set((inputConfig.nativeAssigneeNames || DEFAULT_SHARED_CONFIG.nativeAssigneeNames).map(normalizeName).filter(Boolean))];
+  const endpointDebuggerNames = [...new Set((inputConfig.endpointDebuggerNames || []).map(normalizeName).filter(Boolean))];
+  const endpointAssigneeNames = [...new Set((inputConfig.endpointAssigneeNames || []).map(normalizeName).filter(Boolean))];
   const vmdrDebuggerNames = [...new Set((inputConfig.vmdrDebuggerNames || DEFAULT_SHARED_CONFIG.vmdrDebuggerNames).map(normalizeName).filter(Boolean))];
   const rawGroups = Array.isArray(inputConfig.vmdrDeveloperGroups) && inputConfig.vmdrDeveloperGroups.length
     ? inputConfig.vmdrDeveloperGroups
@@ -804,6 +819,8 @@ export function buildNormalizedConfig(inputConfig = {}) {
   return {
     nativeDebuggerNames,
     nativeAssigneeNames,
+    endpointDebuggerNames,
+    endpointAssigneeNames,
     vmdrDebuggerNames,
     vmdrDeveloperGroups,
     vmdrCurrentGroups,
@@ -845,8 +862,9 @@ export function buildAssigneeAliasMap(team, config = DEFAULT_SHARED_CONFIG) {
     (config.vmdrDeveloperGroups || []).forEach((group) => names.add(normalizeName(group.assignee)));
     (config.vmdrCurrentGroups || []).forEach((group) => names.add(normalizeName(group.assignee)));
   } else {
-    (config.nativeDebuggerNames || []).forEach((name) => names.add(normalizeName(name)));
-    (config.nativeAssigneeNames || []).forEach((name) => names.add(normalizeName(name)));
+    const prefix = team === "endpoint" ? "endpoint" : "native";
+    (config[`${prefix}DebuggerNames`] || []).forEach((name) => names.add(normalizeName(name)));
+    (config[`${prefix}AssigneeNames`] || []).forEach((name) => names.add(normalizeName(name)));
   }
 
   const rules = (config.supportSplitRules && config.supportSplitRules[team]) || {};
@@ -879,10 +897,12 @@ export function canonicalizeAssignee(team, assignee, config = DEFAULT_SHARED_CON
   return aliasMap[src] || src;
 }
 
-export function splitNativeCategories(tickets, config = DEFAULT_SHARED_CONFIG) {
+export function splitNativeCategories(tickets, config = DEFAULT_SHARED_CONFIG, team = "native") {
   const out = { debugger: [], developer: [], support: [] };
-  const dbgSet = new Set((config.nativeDebuggerNames || []).map(normalizeName));
-  const devSet = new Set((config.nativeAssigneeNames || []).map(normalizeName));
+  const prefix = team === "endpoint" ? "endpoint" : "native";
+  const label = team === "endpoint" ? "Endpoint" : "Native";
+  const dbgSet = new Set((config[`${prefix}DebuggerNames`] || []).map(normalizeName));
+  const devSet = new Set((config[`${prefix}AssigneeNames`] || []).map(normalizeName));
 
   tickets.forEach((ticket) => {
     const devs = ticket.developers || [];
@@ -892,8 +912,8 @@ export function splitNativeCategories(tickets, config = DEFAULT_SHARED_CONFIG) {
         ...ticket,
         __assignedTo: dbgHit,
         __category: "debugger",
-        __matchRule: "Native Debugger List",
-        __matchReason: `Developer '${dbgHit}' is registered in the Native Debugger roster.`,
+        __matchRule: `${label} Debugger List`,
+        __matchReason: `Developer '${dbgHit}' is registered in the ${label} Debugger roster.`,
       });
       return;
     }
@@ -904,8 +924,8 @@ export function splitNativeCategories(tickets, config = DEFAULT_SHARED_CONFIG) {
         ...ticket,
         __assignedTo: devHit,
         __category: "developer",
-        __matchRule: "Native Developer List",
-        __matchReason: `Developer '${devHit}' is registered in the Native Developer roster.`,
+        __matchRule: `${label} Developer List`,
+        __matchReason: `Developer '${devHit}' is registered in the ${label} Developer roster.`,
       });
       return;
     }
@@ -913,7 +933,7 @@ export function splitNativeCategories(tickets, config = DEFAULT_SHARED_CONFIG) {
     out.support.push({
       ...ticket,
       __category: "support",
-      __matchRule: "Native Support Split",
+      __matchRule: `${label} Support Split`,
       __matchReason: devs.length
         ? `No listed developer (${devs.join(", ")}) matched Debugger/Developer rosters; routed to monthly Support rotation.`
         : "No developer assigned on ticket; routed to monthly Support rotation.",
@@ -1039,6 +1059,22 @@ export function mergeAssignmentMaps(team, config, ...maps) {
 }
 
 export function computeAssignments(pendingTickets, subtabId, config = DEFAULT_SHARED_CONFIG) {
+  if (subtabId.startsWith("endpoint")) {
+    const ep = splitNativeCategories(pendingTickets, config, "endpoint");
+    if (subtabId === "endpoint_debugger") return groupByMonthAssignee(ep.debugger, (t) => [t.__assignedTo], "endpoint", config);
+    if (subtabId === "endpoint_developer") return groupByMonthAssignee(ep.developer, (t) => [t.__assignedTo], "endpoint", config);
+    if (subtabId === "endpoint_support") return groupBySupportRules(ep.support, "endpoint", config);
+    if (subtabId === "endpoint_overall") {
+      return mergeAssignmentMaps(
+        "endpoint",
+        config,
+        groupByMonthAssignee(ep.debugger, (t) => [t.__assignedTo], "endpoint", config),
+        groupByMonthAssignee(ep.developer, (t) => [t.__assignedTo], "endpoint", config),
+        groupBySupportRules(ep.support, "endpoint", config)
+      );
+    }
+  }
+
   if (subtabId.startsWith("native")) {
     const native = splitNativeCategories(pendingTickets, config);
     if (subtabId === "native_debugger") return groupByMonthAssignee(native.debugger, (t) => [t.__assignedTo], "native", config);

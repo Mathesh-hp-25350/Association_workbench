@@ -6,6 +6,9 @@ export function getAssigneeOptions(config, team) {
     add(config?.vmdrDebuggerNames);
     add((config?.vmdrCurrentGroups || []).map((g) => g.assignee));
     add((config?.vmdrDeveloperGroups || []).map((g) => g.assignee));
+  } else if (team === "endpoint") {
+    add(config?.endpointDebuggerNames);
+    add(config?.endpointAssigneeNames);
   } else {
     add(config?.nativeDebuggerNames);
     add(config?.nativeAssigneeNames);

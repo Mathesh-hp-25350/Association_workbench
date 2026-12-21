@@ -47,7 +47,7 @@ export default function HistoryPage() {
   const triggerRun = async () => {
     setRunning(true);
     try {
-      const res = await api.runAssociation(["native", "vmdr"], "snapshot");
+      const res = await api.runAssociation(["native", "vmdr", "endpoint"], "snapshot");
       pushToast({
         type: "success",
         title: "Snapshot Recorded",
@@ -198,7 +198,7 @@ export default function HistoryPage() {
                         <tr>
                           <td colSpan={10} style={{ background: "var(--bg-surface-soft)", padding: 16 }}>
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
-                              {["native", "vmdr"].map((t) => {
+                              {["native", "vmdr", "endpoint"].map((t) => {
                                 const teamSummary = run.summary?.[t];
                                 const ref = run.datasetRefs?.[t];
                                 if (!teamSummary) return null;

@@ -13,6 +13,7 @@ import {
 export const ALLOWED_TEAMS = Object.freeze({
   native: "native.csv",
   vmdr: "vmdr.csv",
+  endpoint: "endpoint.csv",
 });
 
 const teamUploadLocks = new Map();
@@ -59,9 +60,10 @@ export async function readManifest() {
     return {
       native: parsed?.native || {},
       vmdr: parsed?.vmdr || {},
+      endpoint: parsed?.endpoint || {},
     };
   } catch {
-    return { native: {}, vmdr: {} };
+    return { native: {}, vmdr: {}, endpoint: {} };
   }
 }
 
@@ -171,7 +173,7 @@ export function validateCsvBuffer(buffer) {
 
 export async function validateAndSaveDatasetUpload({ team, fileBuffer, originalName, uploadedBy }) {
   if (!ALLOWED_TEAMS[team]) {
-    throw Object.assign(new Error("Invalid dataset team. Allowed: native, vmdr."), { statusCode: 400 });
+    throw Object.assign(new Error("Invalid dataset team. Allowed: native, vmdr, endpoint."), { statusCode: 400 });
   }
 
   const sanitizedOriginalName = path.basename(String(originalName || `${team}.csv`)).replace(/[^a-zA-Z0-9._-]/g, "_");

@@ -138,11 +138,11 @@ export default function CsvUploadCard({
               width: 42,
               height: 42,
               borderRadius: 12,
-              background: team === "native" ? "rgba(56, 189, 248, 0.14)" : "rgba(99, 102, 241, 0.16)",
-              border: `1px solid ${team === "native" ? "rgba(56, 189, 248, 0.35)" : "rgba(99, 102, 241, 0.35)"}`,
+              background: team === "native" ? "rgba(56, 189, 248, 0.14)" : team === "endpoint" ? "rgba(20, 184, 166, 0.16)" : "rgba(99, 102, 241, 0.16)",
+              border: `1px solid ${team === "native" ? "rgba(56, 189, 248, 0.35)" : team === "endpoint" ? "rgba(20, 184, 166, 0.35)" : "rgba(99, 102, 241, 0.35)"}`,
               display: "grid",
               placeItems: "center",
-              color: team === "native" ? "var(--accent-cyan)" : "var(--accent-indigo)",
+              color: team === "native" ? "var(--accent-cyan)" : team === "endpoint" ? "#14b8a6" : "var(--accent-indigo)",
             }}
           >
             <FileSpreadsheet size={20} />

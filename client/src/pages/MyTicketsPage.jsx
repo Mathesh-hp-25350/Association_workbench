@@ -10,7 +10,7 @@ import { useToast } from "../context/ToastContext";
 import { api } from "../services/api";
 import { buildAssociateUrl } from "../utils/associationLink";
 
-const TEAM_LABEL = { vmdr: "VMDR", native: "Native" };
+const TEAM_LABEL = { vmdr: "VMDR", native: "Native", endpoint: "Endpoint" };
 
 function ageDays(iso) {
   return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));

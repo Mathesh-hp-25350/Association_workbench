@@ -182,11 +182,12 @@ export async function recordUploadSnapshot(team, uploadId) {
   }
 }
 
-export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
+export async function getDashboardOverview(spaces = ["native", "vmdr", "endpoint"]) {
   const allowed = spaces.filter((t) => ALLOWED_TEAMS[t]);
-  const [nativeData, vmdrData, datasetStatusAll] = await Promise.all([
+  const [nativeData, vmdrData, endpointData, datasetStatusAll] = await Promise.all([
     allowed.includes("native") ? loadProcessedTeam("native") : Promise.resolve(emptyTeamData()),
     allowed.includes("vmdr") ? loadProcessedTeam("vmdr") : Promise.resolve(emptyTeamData()),
+    allowed.includes("endpoint") ? loadProcessedTeam("endpoint") : Promise.resolve(emptyTeamData()),
     getDatasetStatusSummary(),
   ]);
   const datasetStatus = Object.fromEntries(Object.entries(datasetStatusAll).filter(([team]) => allowed.includes(team)));
@@ -194,16 +195,17 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
   const db = readDb();
   const totalNativeTickets = nativeData.stats.totalTickets;
   const totalVmdrTickets = vmdrData.stats.totalTickets;
-  const totalTickets = totalNativeTickets + totalVmdrTickets;
-  const associatedTickets = nativeData.stats.associatedTickets + vmdrData.stats.associatedTickets;
-  const unassociatedTickets = nativeData.stats.unassociatedTickets + vmdrData.stats.unassociatedTickets;
+  const totalEndpointTickets = endpointData.stats.totalTickets;
+  const totalTickets = totalNativeTickets + totalVmdrTickets + totalEndpointTickets;
+  const associatedTickets = nativeData.stats.associatedTickets + vmdrData.stats.associatedTickets + endpointData.stats.associatedTickets;
+  const unassociatedTickets = nativeData.stats.unassociatedTickets + vmdrData.stats.unassociatedTickets + endpointData.stats.unassociatedTickets;
   const associationSuccessRate = totalTickets > 0
     ? Number(((associatedTickets / totalTickets) * 100).toFixed(2))
     : 0;
 
   const latestUpload = db.uploadHistory.find((u) => u.status === "validated_stored" && allowed.includes(u.team)) || null;
   const totalAssociationRuns = db.associationRuns.length;
-  const associationTrend = buildAssociationTrend(db, allowed, { native: nativeData, vmdr: vmdrData });
+  const associationTrend = buildAssociationTrend(db, allowed, { native: nativeData, vmdr: vmdrData, endpoint: endpointData });
 
   // Build real monthly activity series across both datasets
   const monthBuckets = new Map();
@@ -215,6 +217,7 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
         label: formatMonthLabel(m),
         native: 0,
         vmdr: 0,
+        endpoint: 0,
         associated: 0,
         unassociated: 0,
         debugger: 0,
@@ -236,6 +239,7 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
   };
   collectMonthStats("native", nativeData.tickets);
   collectMonthStats("vmdr", vmdrData.tickets);
+  collectMonthStats("endpoint", endpointData.tickets);
 
   const monthlyActivity = [...monthBuckets.values()].sort((a, b) => a.month.localeCompare(b.month));
 
@@ -244,10 +248,11 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
   if (db.associationRuns.length >= 2) {
     const latest = db.associationRuns[0];
     const previous = db.associationRuns[1];
-    const latestTotal = (latest.summary?.native?.totalTickets || 0) + (latest.summary?.vmdr?.totalTickets || 0);
-    const prevTotal = (previous.summary?.native?.totalTickets || 0) + (previous.summary?.vmdr?.totalTickets || 0);
-    const latestAssoc = (latest.summary?.native?.associatedTickets || 0) + (latest.summary?.vmdr?.associatedTickets || 0);
-    const prevAssoc = (previous.summary?.native?.associatedTickets || 0) + (previous.summary?.vmdr?.associatedTickets || 0);
+    const sumOf = (run, field) => ["native", "vmdr", "endpoint"].reduce((n, t) => n + (run.summary?.[t]?.[field] || 0), 0);
+    const latestTotal = sumOf(latest, "totalTickets");
+    const prevTotal = sumOf(previous, "totalTickets");
+    const latestAssoc = sumOf(latest, "associatedTickets");
+    const prevAssoc = sumOf(previous, "associatedTickets");
     const latestRate = latestTotal > 0 ? (latestAssoc / latestTotal) * 100 : 0;
     const prevRate = prevTotal > 0 ? (prevAssoc / prevTotal) * 100 : 0;
     runTrends = {
@@ -262,7 +267,7 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
   db.uploadHistory.forEach((u) => {
     const day = String(u.uploadedAt || "").slice(0, 10);
     if (!day) return;
-    const entry = importMap.get(day) || { date: day, nativeUploads: 0, vmdrUploads: 0, failed: 0 };
+    const entry = importMap.get(day) || { date: day, nativeUploads: 0, vmdrUploads: 0, endpointUploads: 0, failed: 0 };
     if (u.team && !allowed.includes(u.team)) return;
     if (u.status !== "validated_stored") {
       entry.failed += 1;
@@ -270,6 +275,8 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
       entry.nativeUploads += 1;
     } else if (u.team === "vmdr") {
       entry.vmdrUploads += 1;
+    } else if (u.team === "endpoint") {
+      entry.endpointUploads += 1;
     }
     importMap.set(day, entry);
   });
@@ -279,7 +286,9 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
     kpis: {
       totalNativeTickets,
       totalVmdrTickets,
+      totalEndpointTickets,
       totalTickets,
+      pendingEndpointTickets: endpointData.stats.unassociatedTickets,
       pendingVmdrTickets: vmdrData.stats.unassociatedTickets,
       pendingNativeTickets: nativeData.stats.unassociatedTickets,
       successfullyAssociatedTickets: associatedTickets,
@@ -307,6 +316,7 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
       teamDistribution: [
         { name: "Native Team", value: totalNativeTickets, team: "native" },
         { name: "VMDR Team", value: totalVmdrTickets, team: "vmdr" },
+        { name: "Endpoint Security Team", value: totalEndpointTickets, team: "endpoint" },
       ],
       associationStatus: [
         { name: "Associated", value: associatedTickets },
@@ -315,6 +325,7 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
       categorySplit: {
         native: nativeData.stats.categoryBreakdown,
         vmdr: vmdrData.stats.categoryBreakdown,
+        endpoint: endpointData.stats.categoryBreakdown,
       },
     },
     spaces: allowed,
@@ -326,28 +337,31 @@ export async function getDashboardOverview(spaces = ["native", "vmdr"]) {
   };
 }
 
-export async function runAssociationProcess({ initiatedBy, triggerType = "manual", teams = ["native", "vmdr"] }) {
+export async function runAssociationProcess({ initiatedBy, triggerType = "manual", teams = ["native", "vmdr", "endpoint"] }) {
   const start = performance.now();
   const targetTeams = teams.filter((t) => ALLOWED_TEAMS[t]);
   if (!targetTeams.length) {
-    throw Object.assign(new Error("At least one valid team (native, vmdr) is required."), { statusCode: 400 });
+    throw Object.assign(new Error("At least one valid team (native, vmdr, endpoint) is required."), { statusCode: 400 });
   }
 
   invalidateDatasetCache();
-  const [datasetStatus, nativeData, vmdrData] = await Promise.all([
+  const [datasetStatus, nativeData, vmdrData, endpointData] = await Promise.all([
     getDatasetStatusSummary(),
     targetTeams.includes("native") ? loadProcessedTeam("native") : Promise.resolve(null),
     targetTeams.includes("vmdr") ? loadProcessedTeam("vmdr") : Promise.resolve(null),
+    targetTeams.includes("endpoint") ? loadProcessedTeam("endpoint") : Promise.resolve(null),
   ]);
 
   const durationMs = Math.max(1, Math.round(performance.now() - start));
   const summary = {};
   if (nativeData) summary.native = nativeData.stats;
   if (vmdrData) summary.vmdr = vmdrData.stats;
+  if (endpointData) summary.endpoint = endpointData.stats;
 
-  const totalProcessed = (nativeData?.stats.totalTickets || 0) + (vmdrData?.stats.totalTickets || 0);
-  const totalAssociated = (nativeData?.stats.associatedTickets || 0) + (vmdrData?.stats.associatedTickets || 0);
-  const totalUnassociated = (nativeData?.stats.unassociatedTickets || 0) + (vmdrData?.stats.unassociatedTickets || 0);
+  const all = [nativeData, vmdrData, endpointData];
+  const totalProcessed = all.reduce((n, d) => n + (d?.stats.totalTickets || 0), 0);
+  const totalAssociated = all.reduce((n, d) => n + (d?.stats.associatedTickets || 0), 0);
+  const totalUnassociated = all.reduce((n, d) => n + (d?.stats.unassociatedTickets || 0), 0);
 
   const runRecord = await appendAssociationRun({
     executedAt: new Date().toISOString(),
@@ -367,6 +381,9 @@ export async function runAssociationProcess({ initiatedBy, triggerType = "manual
         : null,
       vmdr: datasetStatus.vmdr.exists
         ? { fileName: "vmdr.csv", sizeBytes: datasetStatus.vmdr.sizeBytes, lastModified: datasetStatus.vmdr.lastModified }
+        : null,
+      endpoint: datasetStatus.endpoint?.exists
+        ? { fileName: "endpoint.csv", sizeBytes: datasetStatus.endpoint.sizeBytes, lastModified: datasetStatus.endpoint.lastModified }
         : null,
     },
   });
@@ -388,15 +405,18 @@ export async function runAssociationProcess({ initiatedBy, triggerType = "manual
   return runRecord;
 }
 
-export async function getAnalyticsReport({ team = "all", startDate = "", endDate = "", spaces = ["native", "vmdr"] } = {}) {
-  const [nativeData, vmdrData] = await Promise.all([
-    team === "vmdr" || !spaces.includes("native") ? Promise.resolve(null) : loadProcessedTeam("native"),
-    team === "native" || !spaces.includes("vmdr") ? Promise.resolve(null) : loadProcessedTeam("vmdr"),
+export async function getAnalyticsReport({ team = "all", startDate = "", endDate = "", spaces = ["native", "vmdr", "endpoint"] } = {}) {
+  const wants = (t) => (team === "all" || team === t) && spaces.includes(t);
+  const [nativeData, vmdrData, endpointData] = await Promise.all([
+    wants("native") ? loadProcessedTeam("native") : Promise.resolve(null),
+    wants("vmdr") ? loadProcessedTeam("vmdr") : Promise.resolve(null),
+    wants("endpoint") ? loadProcessedTeam("endpoint") : Promise.resolve(null),
   ]);
 
   const combined = [];
   if (nativeData) combined.push(...nativeData.tickets.map((t) => ({ ...t, __team: "native" })));
   if (vmdrData) combined.push(...vmdrData.tickets.map((t) => ({ ...t, __team: "vmdr" })));
+  if (endpointData) combined.push(...endpointData.tickets.map((t) => ({ ...t, __team: "endpoint" })));
 
   const filtered = combined.filter((t) => {
     const isoDay = String(t.created_at || "").slice(0, 10);
@@ -491,6 +511,7 @@ export async function getAnalyticsReport({ team = "all", startDate = "", endDate
       associationRate: rate,
       nativeTotal: nativeData ? filtered.filter((t) => t.__team === "native").length : 0,
       vmdrTotal: vmdrData ? filtered.filter((t) => t.__team === "vmdr").length : 0,
+      endpointTotal: endpointData ? filtered.filter((t) => t.__team === "endpoint").length : 0,
     },
     monthlyTrend,
     unassociatedBreakdown: {

@@ -212,17 +212,17 @@ export function AuthProvider({ children }) {
   const value = {
     ...authState,
     isAdmin: authState.user?.role === "admin",
-    // Team spaces (vmdr / native) this user can open. Admins always get both.
+    // Team spaces (vmdr / native / endpoint) this user can open. Admins always get all.
     spaces:
       authState.user?.role === "admin"
-        ? ["vmdr", "native"]
+        ? ["vmdr", "native", "endpoint"]
         : Array.isArray(authState.user?.spaces)
           ? authState.user.spaces
           : [],
     // Spaces this user administers: super admins -> all, module admins -> only the spaces they were assigned.
     managedSpaces:
       authState.user?.role === "admin"
-        ? ["vmdr", "native"]
+        ? ["vmdr", "native", "endpoint"]
         : Array.isArray(authState.user?.managedSpaces)
           ? authState.user.managedSpaces
           : [],

@@ -374,7 +374,7 @@ export default function AssociationWorkbenchPage({ team }) {
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           {/* Team Switcher */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            {["vmdr", "native"].filter((t) => spaces.includes(t)).map((t) => {
+            {["vmdr", "native", "endpoint"].filter((t) => spaces.includes(t)).map((t) => {
               const active = team === t;
               return (
                 <button

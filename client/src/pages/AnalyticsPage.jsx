@@ -95,6 +95,7 @@ export default function AnalyticsPage() {
             <option value="all">{spaces.length > 1 ? "All Teams (Combined)" : "My Space"}</option>
             {spaces.includes("native") && <option value="native">Native Team Only</option>}
             {spaces.includes("vmdr") && <option value="vmdr">VMDR Team Only</option>}
+            {spaces.includes("endpoint") && <option value="endpoint">Endpoint Security Only</option>}
           </select>
           <input type="date" className="aw-input" style={{ width: 160 }} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           <span style={{ color: "var(--text-muted)" }}>to</span>

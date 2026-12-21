@@ -6,6 +6,7 @@ const MIN_MINUTES = 15;
 const TEAMS = [
   { key: "vmdr", label: "VMDR" },
   { key: "native", label: "Native" },
+  { key: "endpoint", label: "Endpoint Security" },
 ];
 
 function toUnits(minutes) {
@@ -26,7 +27,7 @@ export default function AutoSyncCard({ autoSync, saving, onSave }) {
   const [unit, setUnit] = useState("hours");
   const [times, setTimes] = useState(["09:00"]);
   const [newTime, setNewTime] = useState("09:00");
-  const [teams, setTeams] = useState(["vmdr", "native"]);
+  const [teams, setTeams] = useState(["vmdr", "native", "endpoint"]);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export default function AutoSyncCard({ autoSync, saving, onSave }) {
     setValue(u.value);
     setUnit(u.unit);
     setTimes(autoSync.times?.length ? autoSync.times : ["09:00"]);
-    setTeams(autoSync.teams?.length ? autoSync.teams : ["vmdr", "native"]);
+    setTeams(autoSync.teams?.length ? autoSync.teams : ["vmdr", "native", "endpoint"]);
   }, [autoSync]);
 
   const minutes = Math.round(Number(value) * PER_UNIT[unit]);

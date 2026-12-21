@@ -102,7 +102,7 @@ export function timingSafeEqualString(a, b) {
   return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
 }
 
-export const ALL_SPACES = Object.freeze(["vmdr", "native"]);
+export const ALL_SPACES = Object.freeze(["vmdr", "native", "endpoint"]);
 
 /**
  * Resolves which team spaces (vmdr / native) the signed-in user may open.

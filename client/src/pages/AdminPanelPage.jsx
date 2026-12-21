@@ -50,14 +50,16 @@ export default function AdminPanelPage() {
   const [spaceAdmins, setSpaceAdmins] = useState(null);
   const [savingSpaceAdmins, setSavingSpaceAdmins] = useState(false);
   const [savingGroups, setSavingGroups] = useState(false);
-  const [supportTeam, setSupportTeam] = useState(managedSpaces.includes("vmdr") ? "vmdr" : "native");
-  const [supportMonths, setSupportMonths] = useState({ native: [], vmdr: [] });
+  const [supportTeam, setSupportTeam] = useState(managedSpaces.includes("vmdr") ? "vmdr" : managedSpaces.includes("native") ? "native" : "endpoint");
+  const [supportMonths, setSupportMonths] = useState({ native: [], vmdr: [], endpoint: [] });
 
   const [editableConfig, setEditableConfig] = useState(null);
   const [newInputs, setNewInputs] = useState({
     nativeDbg: "",
     nativeDev: "",
     vmdrDbg: "",
+    endpointDbg: "",
+    endpointDev: "",
   });
 
   const loadAdminOverview = useCallback(async () => {
@@ -85,14 +87,15 @@ export default function AdminPanelPage() {
   const loadSupportMonths = useCallback(async () => {
     if (!isAdmin) return;
     try {
-      const [native, vmdr] = await Promise.all([
+      const [native, vmdr, endpoint] = await Promise.all([
         manages("native") ? api.getWorkspace("native") : null,
         manages("vmdr") ? api.getWorkspace("vmdr") : null,
+        manages("endpoint") ? api.getWorkspace("endpoint") : null,
       ]);
       const monthsOf = (ws) => [
         ...new Set((ws?.tickets || []).filter((t) => t.__isPending).map((t) => monthKey(t.created_at))),
       ];
-      setSupportMonths({ native: monthsOf(native), vmdr: monthsOf(vmdr) });
+      setSupportMonths({ native: monthsOf(native), vmdr: monthsOf(vmdr), endpoint: monthsOf(endpoint) });
     } catch {
       // Calendar still works for months that already have rules
     }
@@ -419,6 +422,16 @@ export default function AdminPanelPage() {
             onUploadSuccess={loadAdminOverview}
           />
         )}
+        {manages("endpoint") && (
+          <CsvUploadCard
+            team="endpoint"
+            title="Endpoint Security CSV Upload"
+            expectedFilename="endpoint.csv"
+            datasetStatus={datasets.endpoint}
+            isAdmin
+            onUploadSuccess={loadAdminOverview}
+          />
+        )}
         {manages("vmdr") && (
           <CsvUploadCard
             team="vmdr"
@@ -477,6 +490,8 @@ export default function AdminPanelPage() {
               { title: "Native Debugger Names", field: "nativeDebuggerNames", inputKey: "nativeDbg", space: "native" },
               { title: "Native Developer Names", field: "nativeAssigneeNames", inputKey: "nativeDev", space: "native" },
               { title: "VMDR Debugger Names", field: "vmdrDebuggerNames", inputKey: "vmdrDbg", space: "vmdr" },
+              { title: "Endpoint Debugger Names", field: "endpointDebuggerNames", inputKey: "endpointDbg", space: "endpoint" },
+              { title: "Endpoint Developer Names", field: "endpointAssigneeNames", inputKey: "endpointDev", space: "endpoint" },
             ].filter((section) => manages(section.space)).map((section) => (
               <div
                 key={section.field}
@@ -552,14 +567,14 @@ export default function AdminPanelPage() {
               </div>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
-              {["vmdr", "native"].filter(manages).map((t) => (
+              {["vmdr", "native", "endpoint"].filter(manages).map((t) => (
                 <button
                   key={t}
                   type="button"
                   className={`aw-btn ${supportTeam === t ? "aw-btn-primary" : "aw-btn-secondary"}`}
                   onClick={() => setSupportTeam(t)}
                 >
-                  {t === "vmdr" ? "VMDR" : "Native"}
+                  {t === "vmdr" ? "VMDR" : t === "native" ? "Native" : "Endpoint"}
                 </button>
               ))}
             </div>

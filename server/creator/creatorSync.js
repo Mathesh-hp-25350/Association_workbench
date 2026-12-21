@@ -72,7 +72,7 @@ async function fetchPage(token, report, cursor, maxRecords) {
 /** Fetches every record of a report, following the record_cursor header. */
 export async function fetchReportRecords(token, team) {
   const report = env.creatorReports[team];
-  if (!report) throw syncError(`No Creator report configured for ${team}.`, { statusCode: 400 });
+  if (!report) throw syncError(`No Creator report is configured for ${team}. Set CREATOR_REPORT_${team.toUpperCase()} in .env and restart the service.`, { statusCode: 400 });
 
   const records = [];
   let cursor = null;

@@ -175,3 +175,11 @@ Two admin levels:
 Entries are Zoho emails or user-names (e.g. `thamarai.priya`). The rules are enforced on the server, not just hidden in the UI.
 
 Adding another module (e.g. Endpoint Security) needs the module itself first (its own dataset, space page and rules); once it exists, add its key to `ALL_SPACES` in `server/middleware/auth.js` and the per-space lists, and it gets its own admin list the same way.
+
+## Endpoint Security space
+
+A third space (`/space/endpoint`) with **Native-style routing** (debugger → developer → support split). Data: `shared-data/endpoint.csv` (CSV upload or **Sync now**).
+
+- Set the Creator report link name in `.env`: `CREATOR_REPORT_ENDPOINT=<report link name>` (same app/owner as the others), then restart the service. Without it, Sync now says the report is not configured; CSV upload still works.
+- Rosters (Endpoint Debugger / Developer names) and the support-split calendar are managed in Admin Panel by a super admin or the module's admin.
+- Add people under **Space Access** (who can see it) and **Module Admins** (who manages it). Existing VMDR/Native access lists are unchanged; super admins see the new space immediately, everyone else only once added (when access lists are configured).

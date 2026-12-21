@@ -97,7 +97,7 @@ router.post("/association/run", requireAnyAdmin, async (req, res, next) => {
     const managed = managedSpaces(req);
     const requested = Array.isArray(req.body?.teams) && req.body.teams.length
       ? req.body.teams.map((t) => String(t).toLowerCase())
-      : ["native", "vmdr"];
+      : ["native", "vmdr", "endpoint"];
     const teams = requested.filter((t) => managed.includes(t));
     if (!teams.length) {
       return res.status(403).json({ error: "You are not an administrator of the requested module(s).", code: "FORBIDDEN_MODULE_ADMIN" });
@@ -299,6 +299,7 @@ function scopeConfigToSpaces(current, incoming, managed) {
     if (incoming[key] !== undefined) next[key] = incoming[key];
   };
   if (managed.includes("native")) ["nativeDebuggerNames", "nativeAssigneeNames"].forEach(take);
+  if (managed.includes("endpoint")) ["endpointDebuggerNames", "endpointAssigneeNames"].forEach(take);
   if (managed.includes("vmdr")) ["vmdrDebuggerNames", "vmdrDeveloperGroups", "vmdrCurrentGroups"].forEach(take);
   next.supportSplitRules = { ...(current.supportSplitRules || {}) };
   for (const team of managed) {
@@ -336,9 +337,10 @@ router.get("/search", async (req, res, next) => {
     }
     const spaces = resolveSpaces(req);
     const empty = { tickets: [] };
-    const [nativeData, vmdrData] = await Promise.all([
+    const [nativeData, vmdrData, endpointData] = await Promise.all([
       spaces.includes("native") ? loadProcessedTeam("native") : Promise.resolve(empty),
       spaces.includes("vmdr") ? loadProcessedTeam("vmdr") : Promise.resolve(empty),
+      spaces.includes("endpoint") ? loadProcessedTeam("endpoint") : Promise.resolve(empty),
     ]);
 
     const matches = [];
@@ -375,6 +377,7 @@ router.get("/search", async (req, res, next) => {
 
     scan("native", nativeData.tickets);
     scan("vmdr", vmdrData.tickets);
+    scan("endpoint", endpointData.tickets);
     res.json({ results: matches });
   } catch (err) {
     next(err);

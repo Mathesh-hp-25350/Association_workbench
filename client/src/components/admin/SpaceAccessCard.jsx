@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Cpu, Layers, Plus, Save, Trash2, Users } from "lucide-react";
+import { Cpu, Laptop, Layers, Plus, Save, Trash2, Users } from "lucide-react";
 import GlassCard from "../common/GlassCard";
 
 const SPACES = [
   { key: "vmdr", title: "VMDR Space", icon: Cpu, accent: "#6366f1" },
   { key: "native", title: "Native Space", icon: Layers, accent: "#38bdf8" },
+  { key: "endpoint", title: "Endpoint Security Space", icon: Laptop, accent: "#14b8a6" },
 ];
 
 const clean = (value) => String(value || "").trim().toLowerCase();
@@ -24,11 +25,11 @@ export default function SpaceAccessCard({
   description = null,
   adminList = false,
 }) {
-  const [draft, setDraft] = useState({ vmdr: [], native: [] });
-  const [inputs, setInputs] = useState({ vmdr: "", native: "" });
+  const [draft, setDraft] = useState({ vmdr: [], native: [], endpoint: [] });
+  const [inputs, setInputs] = useState({ vmdr: "", native: "", endpoint: "" });
 
   useEffect(() => {
-    setDraft({ vmdr: teamAccess?.vmdr || [], native: teamAccess?.native || [] });
+    setDraft({ vmdr: teamAccess?.vmdr || [], native: teamAccess?.native || [], endpoint: teamAccess?.endpoint || [] });
   }, [teamAccess]);
 
   const add = (space) => {
@@ -44,7 +45,7 @@ export default function SpaceAccessCard({
 
   const dirty =
     JSON.stringify(draft) !==
-    JSON.stringify({ vmdr: teamAccess?.vmdr || [], native: teamAccess?.native || [] });
+    JSON.stringify({ vmdr: teamAccess?.vmdr || [], native: teamAccess?.native || [], endpoint: teamAccess?.endpoint || [] });
 
   const bothSpaces = draft.vmdr.filter((n) => draft.native.includes(n));
 
