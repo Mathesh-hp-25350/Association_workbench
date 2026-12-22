@@ -107,7 +107,9 @@ if ($existingUrl -and $existingUrl -notmatch "@(localhost|127\.0\.0\.1):$Port/")
   return
 }
 
-if (Test-Elevated) {
+# First-time setup must be run from a normal window. The background start (-StartOnly) may run elevated (the boot task does):
+# pg_ctl on Windows drops administrator rights itself when it launches the server.
+if ((Test-Elevated) -and -not $StartOnly) {
   throw "PostgreSQL cannot run from an Administrator window. Open a normal (non-admin) PowerShell / Command Prompt and run again."
 }
 
