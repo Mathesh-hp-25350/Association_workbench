@@ -32,7 +32,7 @@ Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyCon
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers -Principal $principal -Settings $settings `
   -Description "Runs PostgreSQL and Association Workbench in the background at boot and logon." -Force | Out-Null
 Start-ScheduledTask -TaskName $taskName
-Write-Host "Registered '$taskName' for $user: starts at boot and survives sign-out." -ForegroundColor Green
+Write-Host "Registered '$taskName' for ${user}: starts at boot and survives sign-out." -ForegroundColor Green
 
 $up = $false
 for ($i = 0; $i -lt 40 -and -not $up; $i++) {
