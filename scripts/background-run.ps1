@@ -7,6 +7,7 @@ $logDir = Join-Path $root "logs"
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
 $log = Join-Path $logDir "workbench.log"
 
+Add-Content -LiteralPath $log -Value "`n[Runner] user=$([Environment]::UserName) profile=$env:USERPROFILE temp=$env:TEMP $(Get-Date -Format o)"
 $nodeCmd = Get-Command node.exe -ErrorAction SilentlyContinue
 $node = if ($nodeCmd) { $nodeCmd.Source } else { "C:\Program Files\nodejs\node.exe" }
 
