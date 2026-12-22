@@ -108,7 +108,8 @@ export const ALL_SPACES = Object.freeze(["vmdr", "native", "endpoint"]);
  * Resolves which team spaces (vmdr / native) the signed-in user may open.
  *  - Administrators always get both spaces.
  *  - Everyone else gets the spaces whose admin-managed bucket lists them (by email or email user-name).
- *  - Until an admin has populated at least one bucket, access is open to all signed-in users
+ *  - A module admin sees only the module(s) they administer plus any bucket they are listed in.
+ *  - Until an admin has populated at least one bucket, access is open to all other signed-in users
  *    so that an upgrade of an existing deployment does not lock everybody out.
  */
 function matchesBucket(req, bucket) {
@@ -162,10 +163,14 @@ export function resolveSpaces(req) {
   if (!isSessionValid(req)) return [];
   if (isAdminSession(req)) return [...ALL_SPACES];
   const { teamAccess } = readDb();
+  const managed = managedSpaces(req);
+  const bucketed = ALL_SPACES.filter((team) => matchesBucket(req, teamAccess?.[team] || []));
+  // A module admin sees only the module(s) they administer plus any bucket they were added to,
+  // never the "open to everyone" fallback below.
+  if (managed.length) return ALL_SPACES.filter((team) => managed.includes(team) || bucketed.includes(team));
   const configured = ALL_SPACES.some((team) => (teamAccess?.[team] || []).length > 0);
   if (!configured) return [...ALL_SPACES];
-  const managed = managedSpaces(req);
-  return ALL_SPACES.filter((team) => managed.includes(team) || matchesBucket(req, teamAccess?.[team] || []));
+  return bucketed;
 }
 
 export function accessConfigured() {
