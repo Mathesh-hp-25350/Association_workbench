@@ -1,3 +1,4 @@
+import { env } from "../config/env.js";
 import { appendAuditLog, readDb, updateAutoSync } from "../database/store.js";
 import { recordUploadSnapshot } from "../association/associationService.js";
 import { refreshZohoAccessToken } from "../authentication/zohoAuth.js";
@@ -89,7 +90,7 @@ export function publicAutoSync(teams = Object.keys(ALLOWED_TEAMS)) {
   const out = {};
   teams.forEach((team) => {
     const { tokenEnc, ...rest } = all[team] || {};
-    out[team] = { enabled: false, mode: "interval", intervalMinutes: 60, times: ["09:00"], ...rest, hasToken: Boolean(tokenEnc) };
+    out[team] = { enabled: false, mode: "interval", intervalMinutes: 60, times: ["09:00"], ...rest, hasToken: Boolean(tokenEnc) || Boolean(env.creatorRefreshToken), sharedToken: Boolean(env.creatorRefreshToken) };
   });
   return { teams: out, minIntervalMinutes: MIN_INTERVAL_MINUTES };
 }
@@ -105,11 +106,13 @@ async function setTeamAutoSync(team, patch) {
 async function runDueSync(team) {
   const cfg = readDb().autoSync.teams[team];
   const actor = cfg.configuredBy || "auto-sync";
-  const refreshToken = openToken(cfg.tokenEnc);
+  const refreshToken = env.creatorRefreshToken || openToken(cfg.tokenEnc);
   const refreshed = refreshToken ? await refreshZohoAccessToken(refreshToken) : { ok: false };
   let lastRun;
   if (!refreshed.ok) {
-    const message = "Zoho no longer accepts the saved login. An admin of this module must sign in and save Auto sync again.";
+    const message = env.creatorRefreshToken
+      ? "Zoho no longer accepts CREATOR_REFRESH_TOKEN from .env. Generate a new refresh token and update it."
+      : "Zoho no longer accepts the saved login. An admin of this module must sign in and save Auto sync again.";
     lastRun = { at: new Date().toISOString(), status: "failed", message };
     await appendAuditLog({ actor, action: "AUTO_SYNC_FAILED", target: `${team}.csv`, status: "failed", details: { message } });
   } else {
@@ -132,7 +135,7 @@ async function runDueSync(team) {
 async function tick() {
   const teams = readDb().autoSync.teams || {};
   for (const [team, cfg] of Object.entries(teams)) {
-    if (!ALLOWED_TEAMS[team] || !cfg.enabled || !cfg.tokenEnc || !cfg.nextRunAt) continue;
+    if (!ALLOWED_TEAMS[team] || !cfg.enabled || !(cfg.tokenEnc || env.creatorRefreshToken) || !cfg.nextRunAt) continue;
     if (Date.now() < new Date(cfg.nextRunAt).getTime() || running.has(team)) continue;
     running.add(team);
     try {

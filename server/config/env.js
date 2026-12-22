@@ -55,6 +55,8 @@ export const env = {
 
   // Zoho OAuth 2.0 configuration (preserved from Previous_project/auth.asp + profile userinfo scope)
   zohoClientId: String(process.env.ZOHO_CLIENT_ID || "1000.WAC86Z8NNKIJ70CH7T7PZGTYOOW3OM").trim(),
+  // One shared Zoho refresh token (owner of the Zoho client) used by every auto sync, whoever enabled it.
+  creatorRefreshToken: String(process.env.CREATOR_REFRESH_TOKEN || "").trim(),
   zohoClientSecret: String(process.env.ZOHO_CLIENT_SECRET || "").trim(),
   zohoScope: String(process.env.ZOHO_SCOPE || "aaaserver.profile.READ,ZOHOPEOPLE.forms.ALL,ZohoCreator.report.READ").trim(),
   zohoAuthUrl: String(process.env.ZOHO_AUTH_URL || "https://accounts.zoho.in/oauth/v2/auth").trim(),

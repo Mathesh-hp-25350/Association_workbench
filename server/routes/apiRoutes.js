@@ -241,7 +241,7 @@ router.put("/admin/auto-sync", requireAnyAdmin, async (req, res, next) => {
 
     const settings = validateAutoSyncInput(req.body, current);
     const refreshToken = req.session.zohoTokens?.refreshToken;
-    if (!refreshToken && !current.tokenEnc) {
+    if (!refreshToken && !current.tokenEnc && !env.creatorRefreshToken) {
       return res.status(400).json({
         error: "Your session has no Zoho refresh token. Sign out and sign in again, then save Auto sync.",
       });
@@ -250,8 +250,9 @@ router.put("/admin/auto-sync", requireAnyAdmin, async (req, res, next) => {
       ...current,
       ...settings,
       enabled: true,
-      tokenEnc: refreshToken ? sealToken(refreshToken) : current.tokenEnc,
-      configuredBy: refreshToken ? actor : current.configuredBy,
+      // With CREATOR_REFRESH_TOKEN set in .env every auto sync uses that one token, so the saving admin's own login is not stored.
+      tokenEnc: env.creatorRefreshToken ? "" : refreshToken ? sealToken(refreshToken) : current.tokenEnc,
+      configuredBy: env.creatorRefreshToken || refreshToken ? actor : current.configuredBy,
     };
     next.nextRunAt = computeNextRun(next);
     await updateAutoSync({ teams: { ...all, [team]: next } });
