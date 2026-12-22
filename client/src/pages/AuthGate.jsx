@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -8,6 +8,20 @@ import TicketMark from "../components/common/TicketMark";
 /** Sign-in screen designed as an admission ticket: main stub + tear-off barcode stub. */
 export default function AuthGate() {
   const { checking, zohoConfigured, error, initiateZohoLogin } = useAuth();
+  const [go, setGo] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Ticket intro: stub is scanned, stamped VALID, torn off, ticket lifts away - then the Zoho redirect happens.
+  const startLogin = () => {
+    if (go) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      initiateZohoLogin();
+      return;
+    }
+    setGo(true);
+    timer.current = setTimeout(initiateZohoLogin, 1800);
+  };
 
   return (
     <div
@@ -22,7 +36,7 @@ export default function AuthGate() {
     >
       <motion.div
         initial={{ opacity: 0, y: 40, rotate: -2.5, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+        animate={go ? { opacity: 0, y: -160, rotate: -2, scale: 0.9, transition: { delay: 1.25, duration: 0.5, ease: "easeIn" } } : { opacity: 1, y: 0, rotate: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 140, damping: 16 }}
         style={{ width: "min(760px, 100%)" }}
       >
@@ -40,6 +54,17 @@ export default function AuthGate() {
             overflow: "hidden",
           }}
         >
+          {go && (
+            <motion.div
+              className="aw-stamp"
+              initial={{ opacity: 0, scale: 2.4, rotate: -22 }}
+              animate={{ opacity: 1, scale: 1, rotate: -12 }}
+              transition={{ delay: 0.75, type: "spring", stiffness: 420, damping: 16 }}
+            >
+              VALID
+              <small>ADMIT ONE</small>
+            </motion.div>
+          )}
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 26 }}>
             <div
               style={{
@@ -115,22 +140,25 @@ export default function AuthGate() {
 
               <button
                 type="button"
-                onClick={initiateZohoLogin}
+                onClick={startLogin}
+                disabled={go}
                 className="aw-btn aw-btn-primary"
                 style={{ padding: "13px 22px", fontSize: "0.95rem" }}
               >
                 <KeyRound size={17} />
-                Sign in with Zoho One
-                <ArrowRight size={16} />
+                {go ? "Validating your pass..." : "Sign in with Zoho One"}
+                {!go && <ArrowRight size={16} />}
               </button>
             </>
           )}
         </div>
 
         {/* Tear-off stub */}
-        <div
+        <motion.div
           className="glass-card"
+          animate={go ? { x: 90, y: 34, rotate: 9, opacity: 0.0, transition: { delay: 0.95, duration: 0.5, ease: "easeIn" } } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
           style={{
+            position: "relative",
             flex: "0 0 170px",
             minHeight: 260,
             borderRadius: "0 22px 22px 0",
@@ -143,6 +171,7 @@ export default function AuthGate() {
             overflow: "hidden",
           }}
         >
+          {go && <div className="aw-scan-line" />}
           <div className="aw-mono" style={{ fontSize: "0.66rem", letterSpacing: "0.2em", color: "var(--text-muted)", writingMode: "horizontal-tb" }}>
             ADMIT ONE
           </div>
@@ -162,7 +191,7 @@ export default function AuthGate() {
             <br />
             HttpOnly session
           </div>
-        </div>
+        </motion.div>
        </div>
       </motion.div>
     </div>

@@ -905,3 +905,20 @@ h4 {
 @keyframes aw-attn { 50% { box-shadow: 0 0 0 6px rgba(255, 138, 76, 0.28), 0 0 24px 2px rgba(255, 138, 76, 0.6); } }
 .aw-unsaved-note { font-size: 0.74rem; font-weight: 700; color: var(--accent-amber); display: inline-flex; align-items: center; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .aw-unsaved-pill, .aw-btn-attention { animation: none; } }
+
+/* ---------- Sign-in ticket intro ---------- */
+.aw-scan-line {
+  position: absolute; left: 8px; right: 8px; top: 20%; height: 3px; border-radius: 3px; z-index: 3; pointer-events: none;
+  background: var(--accent-cyan); box-shadow: 0 0 14px 3px var(--accent-cyan), 0 0 36px 8px color-mix(in srgb, var(--accent-cyan) 55%, transparent);
+  animation: aw-scan 0.8s ease-in-out 2 alternate;
+}
+@keyframes aw-scan { from { top: 18%; } to { top: 78%; } }
+.aw-stamp {
+  position: absolute; z-index: 4; right: 34px; top: 46%; pointer-events: none;
+  display: grid; justify-items: center; padding: 8px 20px; border-radius: 10px;
+  font-family: var(--font-display); font-weight: 900; font-size: 2.1rem; letter-spacing: 0.12em; line-height: 1;
+  color: var(--accent-emerald, #2dd4a8); border: 4px double var(--accent-emerald, #2dd4a8);
+  background: color-mix(in srgb, var(--accent-emerald, #2dd4a8) 10%, transparent);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent-emerald, #2dd4a8) 60%, transparent);
+}
+.aw-stamp small { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.3em; margin-top: 4px; font-weight: 600; }
