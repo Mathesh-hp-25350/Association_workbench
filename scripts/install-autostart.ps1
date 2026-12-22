@@ -44,12 +44,28 @@ Write-Host "[3/4] Registering the startup task..." -ForegroundColor Cyan
 $script = Join-Path $PSScriptRoot "background-run.ps1"
 $action = New-ScheduledTaskAction -Execute "powershell.exe" `
   -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`"" -WorkingDirectory $root
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
-$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
   -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
-Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings `
-  -Description "Runs PostgreSQL and Association Workbench in the background at logon." -Force | Out-Null
+$desc = "Runs PostgreSQL and Association Workbench in the background."
+$logonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+
+# Preferred: run at boot AND at logon, in a non-interactive session, so closing / signing out of Remote Desktop does not stop it.
+$registered = $false
+try {
+  $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType S4U -RunLevel Limited
+  Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @((New-ScheduledTaskTrigger -AtStartup), $logonTrigger) `
+    -Principal $principal -Settings $settings -Description $desc -Force -ErrorAction Stop | Out-Null
+  $registered = $true
+  Write-Host "      registered to run at boot and survive sign-out (background session)" -ForegroundColor Green
+} catch {
+  Write-Host "      could not register the sign-out-proof task ($($_.Exception.Message)); using the logon-only task instead." -ForegroundColor Yellow
+}
+if (-not $registered) {
+  $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+  Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $logonTrigger -Principal $principal -Settings $settings `
+    -Description $desc -Force | Out-Null
+  Write-Host "      NOTE: this version stops if you SIGN OUT of Windows. Disconnect Remote Desktop instead of signing out." -ForegroundColor Yellow
+}
 Start-ScheduledTask -TaskName $taskName
 
 Write-Host "[4/4] Waiting for the app to answer..." -ForegroundColor Cyan
