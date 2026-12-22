@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
 import { UnsavedProvider } from "./context/UnsavedContext";
+import AccessDenied from "./pages/AccessDenied";
 import AuthGate from "./pages/AuthGate";
 
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
@@ -77,10 +78,15 @@ function AnimatedRoutes() {
 }
 
 function AuthenticatedApp() {
-  const { checking, authenticated } = useAuth();
+  const { checking, authenticated, isAdmin, spaces, managedSpaces } = useAuth();
 
   if (checking || !authenticated) {
     return <AuthGate />;
+  }
+
+  // Not listed in any module and not an admin: no tabs at all.
+  if (!isAdmin && !(spaces || []).length && !(managedSpaces || []).length) {
+    return <AccessDenied />;
   }
 
   return (

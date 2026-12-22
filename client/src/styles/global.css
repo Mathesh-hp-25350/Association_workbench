@@ -913,3 +913,19 @@ h4 {
   animation: aw-scan 0.8s ease-in-out 2 alternate;
 }
 @keyframes aw-scan { from { top: 18%; } to { top: 78%; } }
+
+/* ---------- Access denied ---------- */
+.aw-denied-card { border-color: color-mix(in srgb, var(--accent-rose) 55%, transparent); box-shadow: 0 0 28px -8px color-mix(in srgb, var(--accent-rose) 60%, transparent); }
+.aw-denied-icon {
+  width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; color: var(--accent-rose);
+  background: color-mix(in srgb, var(--accent-rose) 14%, transparent); border: 2px dashed var(--accent-rose);
+  animation: aw-denied-pulse 2.2s ease-in-out 1.4s infinite;
+}
+@keyframes aw-denied-pulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent-rose) 14%, transparent); } }
+.aw-denied-scan {
+  position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 2; pointer-events: none;
+  background: var(--accent-rose); box-shadow: 0 0 16px 4px var(--accent-rose);
+  animation: aw-denied-sweep 0.9s ease-in-out 1 forwards;
+}
+@keyframes aw-denied-sweep { from { top: 0; opacity: 1; } to { top: 100%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .aw-denied-icon, .aw-denied-scan { animation: none; } }

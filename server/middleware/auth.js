@@ -109,7 +109,7 @@ export const ALL_SPACES = Object.freeze(["vmdr", "native", "endpoint"]);
  *  - Administrators always get both spaces.
  *  - Everyone else gets the spaces whose admin-managed bucket lists them (by email or email user-name).
  *  - A module admin sees only the module(s) they administer plus any bucket they are listed in.
- *  - Until an admin has populated at least one bucket, access is open to all other signed-in users
+ *  - A user who is not listed in any module and administers none has no access.
  *    so that an upgrade of an existing deployment does not lock everybody out.
  */
 function matchesBucket(req, bucket) {
@@ -168,9 +168,14 @@ export function resolveSpaces(req) {
   // A module admin sees only the module(s) they administer plus any bucket they were added to,
   // never the "open to everyone" fallback below.
   if (managed.length) return ALL_SPACES.filter((team) => managed.includes(team) || bucketed.includes(team));
-  const configured = ALL_SPACES.some((team) => (teamAccess?.[team] || []).length > 0);
-  if (!configured) return [...ALL_SPACES];
+  // Not listed anywhere: no access at all.
   return bucketed;
+}
+
+/** Blocks every API call for a signed-in user who has no module access at all (and is not an admin). */
+export function requireSomeAccess(req, res, next) {
+  if (isAdminSession(req) || managedSpaces(req).length || resolveSpaces(req).length) return next();
+  return res.status(403).json({ error: "You have not been given access to any module. Ask an administrator.", code: "NO_ACCESS" });
 }
 
 export function accessConfigured() {

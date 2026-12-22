@@ -41,6 +41,7 @@ import {
   requireSpaceAdmin,
   requireAuth,
   resolveSpaces,
+  requireSomeAccess,
 } from "../middleware/auth.js";
 import {
   ALLOWED_TEAMS,
@@ -69,6 +70,7 @@ const upload = multer({
 
 // Protect all /api/* routes (auth session & health check are handled prior to this router)
 router.use(requireAuth);
+router.use(requireSomeAccess);
 
 router.get("/dashboard", async (req, res, next) => {
   try {
