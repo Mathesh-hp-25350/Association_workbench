@@ -12,7 +12,7 @@ export default function AuthGate() {
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // Ticket intro: stub is scanned, stamped VALID, torn off, ticket lifts away - then the Zoho redirect happens.
+  // Ticket intro: stub is scanned, torn off, ticket lifts away - then the Zoho redirect happens.
   const startLogin = () => {
     if (go) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
@@ -54,17 +54,6 @@ export default function AuthGate() {
             overflow: "hidden",
           }}
         >
-          {go && (
-            <motion.div
-              className="aw-stamp"
-              initial={{ opacity: 0, scale: 2.4, rotate: -22 }}
-              animate={{ opacity: 1, scale: 1, rotate: -12 }}
-              transition={{ delay: 0.75, type: "spring", stiffness: 420, damping: 16 }}
-            >
-              VALID
-              <small>ADMIT ONE</small>
-            </motion.div>
-          )}
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 26 }}>
             <div
               style={{

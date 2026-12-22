@@ -913,12 +913,3 @@ h4 {
   animation: aw-scan 0.8s ease-in-out 2 alternate;
 }
 @keyframes aw-scan { from { top: 18%; } to { top: 78%; } }
-.aw-stamp {
-  position: absolute; z-index: 4; right: 34px; top: 46%; pointer-events: none;
-  display: grid; justify-items: center; padding: 8px 20px; border-radius: 10px;
-  font-family: var(--font-display); font-weight: 900; font-size: 2.1rem; letter-spacing: 0.12em; line-height: 1;
-  color: var(--accent-emerald, #2dd4a8); border: 4px double var(--accent-emerald, #2dd4a8);
-  background: color-mix(in srgb, var(--accent-emerald, #2dd4a8) 10%, transparent);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--accent-emerald, #2dd4a8) 60%, transparent);
-}
-.aw-stamp small { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.3em; margin-top: 4px; font-weight: 600; }
