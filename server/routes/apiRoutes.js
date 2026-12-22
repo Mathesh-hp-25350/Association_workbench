@@ -24,9 +24,7 @@ import {
 } from "../association/associationService.js";
 import {
   appendAuditLog,
-  clearHistoryScoped,
   clearHistoryStore,
-  scopedHistory,
   readDb,
   updateAutoSync,
   updateCliq,
@@ -555,9 +553,10 @@ router.get("/admin/overview", requireAnyAdmin, async (req, res, next) => {
     );
     const mem = process.memoryUsage();
     // Super admins see everything; a module admin sees only history that belongs entirely to their modules.
+    // Only super admins see the history and audit log; module admins get none of it.
     const scope = superAdmin
       ? { uploadHistory: db.uploadHistory, associationRuns: db.associationRuns, auditLogs: db.auditLogs }
-      : scopedHistory(managed);
+      : { uploadHistory: [], associationRuns: [], auditLogs: [] };
     res.json({
       datasets,
       isSuperAdmin: superAdmin,
@@ -590,16 +589,14 @@ router.get("/admin/overview", requireAnyAdmin, async (req, res, next) => {
   }
 });
 
-router.delete("/admin/history/:target", requireAnyAdmin, async (req, res, next) => {
+router.delete("/admin/history/:target", requireAdmin, async (req, res, next) => {
   try {
     const target = String(req.params.target || "").toLowerCase();
     if (!["runs", "uploads", "audits", "all"].includes(target)) {
       return res.status(400).json({ error: "Invalid clear target. Expected runs, uploads, audits, or all." });
     }
     const actor = req.session.user?.email || req.session.user?.name || "admin";
-    const counts = isAdminSession(req)
-      ? await clearHistoryStore(target, actor)
-      : await clearHistoryScoped(target, actor, managedSpaces(req));
+    const counts = await clearHistoryStore(target, actor);
     res.json({ ok: true, target, counts });
   } catch (err) {
     next(err);

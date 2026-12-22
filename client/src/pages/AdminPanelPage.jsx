@@ -607,13 +607,13 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      {/* History & Log Maintenance (scoped to your modules unless you are a super admin) */}
-      {isAdmin && <GlassCard style={{ padding: 20, display: "grid", gap: 14 }}>
+      {/* History & Log Maintenance (super admin only) */}
+      {isSuper && <GlassCard style={{ padding: 20, display: "grid", gap: 14 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div>
             <h3 style={{ margin: 0, fontSize: "1rem" }}>History & Log Maintenance</h3>
             <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-              Clear persisted execution snapshots, CSV upload records, or audit logs (click twice to confirm). Module admins clear only the history that belongs to their own modules.
+              Clear persisted execution snapshots, CSV upload records, or audit logs (click twice to confirm).
             </div>
           </div>
           {confirmTarget && (
@@ -661,8 +661,8 @@ export default function AdminPanelPage() {
         </div>
       </GlassCard>}
 
-      {/* Administrative Audit Log (scoped to your modules unless you are a super admin) */}
-      {isAdmin && <GlassCard style={{ padding: 20 }}>
+      {/* Administrative Audit Log (super admin only) */}
+      {isSuper && <GlassCard style={{ padding: 20 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, gap: 10 }}>
           <h3 style={{ margin: 0, fontSize: "0.98rem" }}>Security & Administrative Audit Log</h3>
           <span className="aw-badge aw-badge-slate aw-mono">{counts.auditLogs} Entries</span>
