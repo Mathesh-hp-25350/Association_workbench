@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 import compression from "compression";
 import express from "express";
 import helmet from "helmet";
@@ -45,6 +46,24 @@ app.use(
     crossOriginEmbedderPolicy: false,
   })
 );
+// Performance evidence for the log: requests slower than 800 ms, and event-loop stalls (a busy or CPU-starved process).
+app.use((req, res, next) => {
+  const t0 = process.hrtime.bigint();
+  res.on("finish", () => {
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    if (ms > 800) console.log(`[Slow] ${req.method} ${req.originalUrl.split("?")[0]} ${Math.round(ms)}ms (status ${res.statusCode})`);
+  });
+  next();
+});
+const loopDelay = monitorEventLoopDelay({ resolution: 20 });
+loopDelay.enable();
+setInterval(() => {
+  const p99 = loopDelay.percentile(99) / 1e6;
+  const max = loopDelay.max / 1e6;
+  if (p99 > 100) console.log(`[Loop] event-loop delay p99=${Math.round(p99)}ms max=${Math.round(max)}ms (process is starved or blocked)`);
+  loopDelay.reset();
+}, 60000).unref();
+
 app.use(compression());
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: false }));
