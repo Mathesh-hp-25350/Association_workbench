@@ -23,6 +23,7 @@ import {
   Search,
   Settings,
   Shield,
+  ScrollText,
   ShieldCheck,
   Sun,
   User,
@@ -47,6 +48,7 @@ const NAV_ITEMS = [
   { path: "/data-management", label: "Data Management", icon: Database, adminOnly: false },
   { path: "/analytics", label: "Analytics", icon: BarChart3, adminOnly: false },
   { path: "/admin", label: "Admin Panel", icon: ShieldCheck, adminOnly: true },
+  { path: "/audit", label: "Audit & Logs", icon: ScrollText, superOnly: true },
 ];
 
 const ROUTE_TITLES = {
@@ -59,6 +61,7 @@ const ROUTE_TITLES = {
   "/data-management": { title: "Data Management", crumb: "CSV Datasets" },
   "/analytics": { title: "Analytics & Reporting", crumb: "Deep Insights" },
   "/admin": { title: "Admin Panel", crumb: "Administration" },
+  "/audit": { title: "Audit & Security Log", crumb: "Administration" },
 };
 
 export default function AppShell({ children }) {
@@ -91,7 +94,7 @@ export default function AppShell({ children }) {
   const visibleNavItems = useMemo(
     () =>
       NAV_ITEMS.filter(
-        (item) => (!item.adminOnly || isAdmin || managedSpaces.length > 0) && (!item.space || spaces.includes(item.space)) &&
+        (item) => (!item.superOnly || isAdmin) && (!item.adminOnly || isAdmin || managedSpaces.length > 0) && (!item.space || spaces.includes(item.space)) &&
           (!item.needsSpace || spaces.length > 0)
       ),
     [isAdmin, spaces, managedSpaces]

@@ -8,10 +8,11 @@ import {
   RefreshCw,
   Save,
   Server,
+  ScrollText,
   ShieldAlert,
   ShieldCheck,
-  Trash2,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { monthKey, normalizeName } from "@shared/associationEngine";
 import { pageVariants } from "../animations/variants";
 import AutoSyncCard from "../components/admin/AutoSyncCard";
@@ -43,8 +44,6 @@ export default function AdminPanelPage() {
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
-  const [clearingTarget, setClearingTarget] = useState(null);
-  const [confirmTarget, setConfirmTarget] = useState(null);
   const [elevateOpen, setElevateOpen] = useState(false);
 
   const [savingAccess, setSavingAccess] = useState(false);
@@ -295,34 +294,6 @@ export default function AdminPanelPage() {
     }));
   };
 
-  const handleClearHistory = async (target) => {
-    if (confirmTarget !== target) {
-      setConfirmTarget(target);
-      return;
-    }
-    setConfirmTarget(null);
-    setClearingTarget(target);
-    try {
-      await api.clearAdminHistory(target);
-      const labels = {
-        runs: "Execution History",
-        uploads: "Upload History",
-        audits: "Security Audit Logs",
-        all: "All Execution, Upload, and Audit Logs",
-      };
-      pushToast({
-        type: "success",
-        title: "Logs Cleared",
-        message: `${labels[target] || target} cleared successfully.`,
-      });
-      await loadAdminOverview();
-    } catch (err) {
-      pushToast({ type: "error", title: "Clear Failed", message: err.message });
-    } finally {
-      setClearingTarget(null);
-    }
-  };
-
   if (!isAdmin) {
     return (
       <motion.div
@@ -368,12 +339,6 @@ export default function AdminPanelPage() {
 
   const sys = overview?.system || {};
   const datasets = overview?.datasets || {};
-  const auditLogs = overview?.auditLogs || [];
-  const counts = overview?.counts || {
-    associationRuns: (overview?.associationRuns || []).length,
-    uploadHistory: (overview?.uploadHistory || []).length,
-    auditLogs: auditLogs.length,
-  };
 
   return (
     <motion.div
@@ -607,99 +572,18 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      {/* History & Log Maintenance (super admin only) */}
-      {isSuper && <GlassCard style={{ padding: 20, display: "grid", gap: 14 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      {/* Audit log and history maintenance moved to their own tab (super admin only) */}
+      {isSuper && (
+        <GlassCard style={{ padding: 18, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: "1rem" }}>History & Log Maintenance</h3>
+            <h3 style={{ margin: 0, fontSize: "1rem" }}>Audit & Security Log, History Maintenance</h3>
             <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-              Clear persisted execution snapshots, CSV upload records, or audit logs (click twice to confirm).
+              Now on its own page with search, filters, pages and CSV export.
             </div>
           </div>
-          {confirmTarget && (
-            <button
-              type="button"
-              className="aw-btn aw-btn-ghost"
-              onClick={() => setConfirmTarget(null)}
-              style={{ fontSize: "0.78rem" }}
-            >
-              Cancel Confirmation
-            </button>
-          )}
-        </div>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          {[
-            { target: "runs", label: "Clear Execution History", count: counts.associationRuns },
-            { target: "uploads", label: "Clear Upload History", count: counts.uploadHistory },
-            { target: "audits", label: "Clear Audit Logs", count: counts.auditLogs },
-            {
-              target: "all",
-              label: "Clear All History & Logs",
-              count: counts.associationRuns + counts.uploadHistory + counts.auditLogs,
-            },
-          ].map((item) => {
-            const isConfirming = confirmTarget === item.target;
-            const isBusy = clearingTarget === item.target;
-            return (
-              <button
-                key={item.target}
-                type="button"
-                className={`aw-btn ${isConfirming ? "aw-btn-primary" : "aw-btn-danger"}`}
-                disabled={isBusy || item.count === 0}
-                onClick={() => handleClearHistory(item.target)}
-              >
-                <Trash2 size={14} />
-                {isBusy
-                  ? "Clearing..."
-                  : isConfirming
-                    ? `Confirm ${item.label}?`
-                    : `${item.label} (${item.count})`}
-              </button>
-            );
-          })}
-        </div>
-      </GlassCard>}
-
-      {/* Administrative Audit Log (super admin only) */}
-      {isSuper && <GlassCard style={{ padding: 20 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, gap: 10 }}>
-          <h3 style={{ margin: 0, fontSize: "0.98rem" }}>Security & Administrative Audit Log</h3>
-          <span className="aw-badge aw-badge-slate aw-mono">{counts.auditLogs} Entries</span>
-        </div>
-        {auditLogs.length === 0 ? (
-          <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)" }}>
-            No administrative audit events logged yet.
-          </div>
-        ) : (
-          <div className="aw-table-wrap">
-            <table className="aw-table">
-              <thead>
-                <tr>
-                  <th>Timestamp</th>
-                  <th>Actor</th>
-                  <th>Action</th>
-                  <th>Target</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {auditLogs.slice(0, 40).map((log) => (
-                  <tr key={log.id}>
-                    <td className="aw-mono" style={{ fontSize: "0.76rem" }}>
-                      {new Date(log.timestamp).toLocaleString()}
-                    </td>
-                    <td>{log.actor}</td>
-                    <td className="aw-mono" style={{ fontSize: "0.78rem", color: "var(--accent-cyan)" }}>{log.action}</td>
-                    <td className="aw-mono" style={{ fontSize: "0.78rem" }}>{log.target || "-"}</td>
-                    <td><StatusBadge status={log.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </GlassCard>}
+          <Link to="/audit" className="aw-btn aw-btn-primary"><ScrollText size={15} /> Open Audit & Logs</Link>
+        </GlassCard>
+      )}
     </motion.div>
   );
 }

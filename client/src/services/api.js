@@ -119,6 +119,7 @@ export const api = {
   searchTickets: (q) => request(`/api/search?q=${encodeURIComponent(q)}`),
   getNotifications: () => request("/api/notifications"),
   getAdminOverview: () => request("/api/admin/overview"),
+  getAuditLogs: (params) => request(`/api/admin/audit?${new URLSearchParams(params).toString()}`),
   clearAdminHistory: (target) =>
     request(`/api/admin/history/${encodeURIComponent(target)}`, {
       method: "DELETE",

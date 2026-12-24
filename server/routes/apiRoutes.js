@@ -592,6 +592,57 @@ router.get("/admin/overview", requireAnyAdmin, async (req, res, next) => {
   }
 });
 
+
+// ---- Audit log browser (super admin only): filtered, paged ------------------------------------------------------------
+const AUDIT_CATEGORIES = {
+  data: /DATASET_|ASSOCIATION_RUN/,
+  schedules: /AUTO_SYNC|CLIQ_/,
+  access: /ELEVATION|TEAM_ACCESS|SPACE_ADMINS|RUNTIME_CONFIG/,
+  signin: /ZOHO_|USER_GLOBAL_LOGOUT/,
+  cleanup: /HISTORY_CLEARED/,
+};
+const auditCategory = (action) => Object.entries(AUDIT_CATEGORIES).find(([, re]) => re.test(String(action || "")))?.[0] || "other";
+
+router.get("/admin/audit", requireAdmin, (req, res) => {
+  const db = readDb();
+  const q = String(req.query.q || "").trim().toLowerCase();
+  const status = String(req.query.status || "").toLowerCase();
+  const category = String(req.query.category || "").toLowerCase();
+  const actor = String(req.query.actor || "");
+  const sinceMs = Number(req.query.sinceHours) > 0 ? Date.now() - Number(req.query.sinceHours) * 3600 * 1000 : 0;
+  const pageSize = Math.min(100, Math.max(5, Number(req.query.pageSize) || 25));
+  const page = Math.max(1, Number(req.query.page) || 1);
+
+  const base = db.auditLogs.map((l) => ({ ...l, category: auditCategory(l.action) }));
+  const inWindow = sinceMs ? base.filter((l) => new Date(l.timestamp).getTime() >= sinceMs) : base;
+  const matches = inWindow.filter((l) => {
+    if (status && String(l.status || "").toLowerCase() !== status) return false;
+    if (actor && l.actor !== actor) return false;
+    if (q && !`${l.actor} ${l.action} ${l.target} ${JSON.stringify(l.details || {})}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const categoryCounts = { all: matches.length };
+  matches.forEach((l) => { categoryCounts[l.category] = (categoryCounts[l.category] || 0) + 1; });
+  const filtered = category && category !== "all" ? matches.filter((l) => l.category === category) : matches;
+  const dayAgo = Date.now() - 24 * 3600 * 1000;
+
+  res.json({
+    items: filtered.slice((page - 1) * pageSize, page * pageSize),
+    total: filtered.length,
+    page,
+    pageSize,
+    pages: Math.max(1, Math.ceil(filtered.length / pageSize)),
+    categoryCounts,
+    actors: [...new Set(base.map((l) => l.actor))].sort(),
+    summary: {
+      total: base.length,
+      last24h: base.filter((l) => new Date(l.timestamp).getTime() >= dayAgo).length,
+      failed: base.filter((l) => String(l.status).toLowerCase() === "failed" || String(l.status).toLowerCase() === "error").length,
+    },
+    counts: { auditLogs: db.auditLogs.length, associationRuns: db.associationRuns.length, uploadHistory: db.uploadHistory.length },
+  });
+});
+
 router.delete("/admin/history/:target", requireAdmin, async (req, res, next) => {
   try {
     const target = String(req.params.target || "").toLowerCase();
